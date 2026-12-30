@@ -16,7 +16,11 @@ export function isGoogleConfigured() {
   );
 }
 
-export function isGoogleConnected() {
+export function isGoogleConnected(forMs = 0) {
+  return Boolean(accessToken) && Date.now() + forMs < accessTokenExpiresAt;
+}
+
+export function hasGoogleToken() {
   return Boolean(accessToken);
 }
 
@@ -44,13 +48,7 @@ function waitForGlobal(predicate, errorMessage) {
 }
 
 async function loadPicker() {
-  await Promise.all([
-    waitForGlobal(
-      () => window.google?.accounts?.oauth2,
-      "Google sign-in could not be loaded."
-    ),
-    waitForGlobal(() => window.gapi?.load, PICKER_LOAD_ERROR)
-  ]);
+  await waitForGlobal(() => window.gapi?.load, PICKER_LOAD_ERROR);
 
   pickerPromise ??= new Promise((resolve, reject) => {
     const fail = () => reject(new Error(PICKER_LOAD_ERROR));
@@ -75,7 +73,7 @@ async function loadPicker() {
   return pickerPromise;
 }
 
-function requestAccessToken() {
+function requestAccessToken(prompt) {
   return new Promise((resolve, reject) => {
     const tokenClient = window.google.accounts.oauth2.initTokenClient({
       client_id: window.INVITATION_CONFIG.googleClientId,
@@ -98,7 +96,7 @@ function requestAccessToken() {
       }
     });
 
-    tokenClient.requestAccessToken({ prompt: "" });
+    tokenClient.requestAccessToken({ prompt });
   });
 }
 
@@ -135,20 +133,28 @@ function openSpreadsheetPicker() {
   });
 }
 
-export async function pickGoogleSpreadsheet() {
+// Opens a popup, which browsers may block unless this runs from a click.
+export async function connectGoogle(prompt = "") {
   if (!isGoogleConfigured()) {
     throw new Error("Google integration is not configured.");
   }
 
+  await waitForGlobal(
+    () => window.google?.accounts?.oauth2,
+    "Google sign-in could not be loaded."
+  );
+  await requestAccessToken(prompt);
+}
+
+export async function pickGoogleSpreadsheet() {
+  await connectGoogle();
   await loadPicker();
-  await requestAccessToken();
   return openSpreadsheetPicker();
 }
 
 async function apiFetch(url, options = {}) {
-  if (!accessToken || Date.now() >= accessTokenExpiresAt) {
-    disconnectGoogle();
-    throw new Error("Reconnect Google from Settings.");
+  if (!isGoogleConnected()) {
+    throw new Error("Google connection expired. Reconnect Google.");
   }
 
   const controller = new AbortController();
@@ -226,10 +232,10 @@ export async function isInSheet(sheet, record) {
   const rows = await readRows(sheet, "A2:D");
 
   return rows.some(([event, fullname, , token]) => {
-    if (token) return String(token) === record.token;
+    if (token || record.i) return String(token) === record.token;
 
-    // Rows created before the token column existed are matched by their
-    // deterministic invitation payload.
+    // Rows created before the token column existed can only hold invitations
+    // without an ID, which are matched by their payload.
     return event === record.e && fullname === record.f;
   });
 }

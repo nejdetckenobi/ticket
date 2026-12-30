@@ -83,10 +83,19 @@ const { addToHistory, getHistory, getSavedSettings, updateSavedSettings } =
   await import("../js/store.js");
 const { createInvitationToken, verifyInvitation } =
   await import("../js/token.js");
-const { handleQrResult } = await import("../js/validation.js");
+const { handleQrResult, reconnectGoogle, renewGoogleAccess } =
+  await import("../js/validation.js");
 
 const saveToStorage = localStorage.setItem;
 const token = createInvitationToken("Party", "Ada Çelik", KEY);
+const tokenWithoutId = signToken({ e: "Party", f: "Ada Çelik" });
+
+function signToken(payload) {
+  const input = [{ alg: "HS256", typ: "INV" }, payload]
+    .map((part) => Buffer.from(JSON.stringify(part)).toString("base64url"))
+    .join(".");
+  return `${input}.${createHmac("sha256", KEY).update(input).digest("base64url")}`;
+}
 
 // showValidationResult keeps a 20 s timer; do not let it hold the process open.
 const setTimer = globalThis.setTimeout;
@@ -228,12 +237,15 @@ test("leaving the tab while playback starts shows no error", async (t) => {
   assert.equal(element("result").textContent, "");
 });
 
-test("token format is unchanged", () => {
+test("token is a signed header and payload", () => {
   const [header, payload, signature] = token.split(".");
   const decode = (part) => Buffer.from(part, "base64url").toString();
 
   assert.equal(decode(header), '{"alg":"HS256","typ":"INV"}');
-  assert.equal(decode(payload), '{"e":"Party","f":"Ada Çelik"}');
+  assert.match(
+    decode(payload),
+    /^\{"e":"Party","f":"Ada Çelik","i":"[0-9a-f]{8}"\}$/
+  );
   assert.equal(
     signature,
     createHmac("sha256", KEY).update(`${header}.${payload}`).digest("base64url")
@@ -241,10 +253,8 @@ test("token format is unchanged", () => {
 });
 
 test("only intact tokens signed with the key are valid", () => {
-  assert.deepEqual(
-    verifyInvitation(token, KEY),
-    { e: "Party", f: "Ada Çelik" }
-  );
+  const { e, f, i } = verifyInvitation(token, KEY);
+  assert.deepEqual([e, f, i.length], ["Party", "Ada Çelik", 8]);
   assert.equal(verifyInvitation(token, "other"), null);
   assert.equal(verifyInvitation(`${token}x`, KEY), null);
   assert.equal(verifyInvitation("not a token", KEY), null);
@@ -284,6 +294,36 @@ test("local duplicates are rejected only when prevention is on", async () => {
   assert.equal(getHistory().length, 2);
 });
 
+test("guests with the same name are not duplicates", async () => {
+  updateSavedSettings({ preventDuplicates: true });
+  await handleQrResult(token);
+  await handleQrResult(createInvitationToken("Party", "Ada Çelik", KEY));
+
+  assert.equal(element("result").className, "success");
+  assert.equal(getHistory().length, 2);
+});
+
+test("invitations created before IDs existed stay valid", async () => {
+  await handleQrResult(tokenWithoutId);
+  assert.equal(element("result").className, "success");
+});
+
+test("invitation for another event is rejected", async () => {
+  updateSavedSettings({ eventName: "Concert" });
+  await handleQrResult(token);
+
+  assert.equal(element("result").className, "invalid");
+  assert.equal(
+    element("result").textContent,
+    "Invitation is for another event: Party"
+  );
+  assert.equal(getHistory().length, 0);
+
+  updateSavedSettings({ eventName: "Party " });
+  await handleQrResult(token);
+  assert.equal(element("result").className, "success");
+});
+
 test("history write failure keeps the invitation valid", async () => {
   failHistoryWrites();
   await handleQrResult(token);
@@ -295,7 +335,7 @@ test("history write failure keeps the invitation valid", async () => {
   );
 });
 
-async function connectGoogle(options) {
+async function useGoogleStorage(options) {
   const requests = fakeGoogle(options);
   await pickGoogleSpreadsheet();
   updateSavedSettings({
@@ -309,7 +349,7 @@ async function connectGoogle(options) {
 const HEADER = ["event", "full_name", "scanned_at", "token"];
 
 test("first Google validation writes the header and the row", async () => {
-  const requests = await connectGoogle();
+  const requests = await useGoogleStorage();
   await handleQrResult(token);
 
   const writes = requests.filter(({ method }) => method !== "GET");
@@ -328,7 +368,7 @@ test("first Google validation writes the header and the row", async () => {
 });
 
 test("old sheets get the token header", async () => {
-  const requests = await connectGoogle({ rows: [HEADER.slice(0, 3)] });
+  const requests = await useGoogleStorage({ rows: [HEADER.slice(0, 3)] });
   await handleQrResult(token);
 
   const write = requests.find(({ method }) => method === "PUT");
@@ -337,19 +377,23 @@ test("old sheets get the token header", async () => {
 });
 
 test("Google duplicates match by token, or by payload in old rows", async () => {
-  for (const row of [["", "", "", token], ["Party", "Ada Çelik"]]) {
-    await connectGoogle({ rows: [HEADER, row] });
-    await handleQrResult(token);
-    assert.equal(element("result").className, "duplicate");
-  }
+  const rowWithoutToken = ["Party", "Ada Çelik"];
+  const cases = [
+    [["", "", "", token], token, "duplicate"],
+    [rowWithoutToken, tokenWithoutId, "duplicate"],
+    [rowWithoutToken, token, "success"],
+    [["Party", "Ada Çelik", "", "other"], tokenWithoutId, "success"]
+  ];
 
-  await connectGoogle({ rows: [HEADER, ["Party", "Ada Çelik", "", "other"]] });
-  await handleQrResult(token);
-  assert.equal(element("result").className, "success");
+  for (const [row, scanned, expected] of cases) {
+    await useGoogleStorage({ rows: [HEADER, row] });
+    await handleQrResult(scanned);
+    assert.equal(element("result").className, expected);
+  }
 });
 
 test("history write failure does not skip Google storage", async () => {
-  const requests = await connectGoogle({ rows: [HEADER] });
+  const requests = await useGoogleStorage({ rows: [HEADER] });
   failHistoryWrites();
   await handleQrResult(token);
 
@@ -358,15 +402,98 @@ test("history write failure does not skip Google storage", async () => {
 });
 
 test("failed Google duplicate check does not accept the invitation", async () => {
-  await connectGoogle();
+  await useGoogleStorage();
   disconnectGoogle();
   await handleQrResult(token);
 
   assert.match(
     element("result").textContent,
-    /^Duplicate check failed: Reconnect Google from Settings/
+    /^Duplicate check failed: Google connection expired/
   );
   assert.equal(getHistory().length, 0);
+});
+
+function passTime(t, minutes) {
+  const now = Date.now();
+  t.mock.method(Date, "now", () => now + minutes * 60 * 1000);
+}
+
+// Records the prompts of token requests and lets them succeed or fail.
+function fakeTokenRequests(succeeds) {
+  const prompts = [];
+  globalThis.google.accounts.oauth2.initTokenClient =
+    ({ callback, error_callback: fail }) => ({
+      requestAccessToken({ prompt }) {
+        prompts.push(prompt);
+        if (succeeds()) callback({ access_token: "new", expires_in: 3600 });
+        else fail({ type: "popup_failed_to_open" });
+      }
+    });
+  return prompts;
+}
+
+test("Google access is renewed by itself before it expires", async (t) => {
+  const button = element("reconnectGoogleBtn");
+  await useGoogleStorage();
+  const prompts = fakeTokenRequests(() => true);
+
+  await renewGoogleAccess();
+  assert.deepEqual(prompts, []);
+  assert.equal(button.hidden, true);
+
+  passTime(t, 56);
+  await renewGoogleAccess();
+  await renewGoogleAccess();
+  assert.deepEqual(prompts, ["none"]);
+  assert.equal(button.hidden, true);
+});
+
+test("blocked renewal is tried once and falls back to the button", async (t) => {
+  const button = element("reconnectGoogleBtn");
+  let succeeds = false;
+  await useGoogleStorage();
+  await renewGoogleAccess();
+  const prompts = fakeTokenRequests(() => succeeds);
+
+  passTime(t, 56);
+  await renewGoogleAccess();
+  await renewGoogleAccess();
+  assert.deepEqual(prompts, ["none"]);
+  assert.equal(button.hidden, false);
+  assert.equal(element("result").textContent, "");
+
+  succeeds = true;
+  await reconnectGoogle();
+  assert.deepEqual(prompts, ["none", ""]);
+  assert.equal(button.hidden, true);
+  assert.equal(button.disabled, false);
+  assert.equal(getSavedSettings().googleSpreadsheetId, "sheet");
+});
+
+test("no popup is opened when Google was never connected", async () => {
+  fakeGoogle();
+  const prompts = fakeTokenRequests(() => true);
+  await renewGoogleAccess();
+  assert.equal(element("reconnectGoogleBtn").hidden, true);
+
+  updateSavedSettings({ storageType: "google", googleSpreadsheetId: "sheet" });
+  await renewGoogleAccess();
+  assert.deepEqual(prompts, []);
+  assert.equal(element("reconnectGoogleBtn").hidden, false);
+});
+
+test("failed reconnect keeps the button and shows the error", async () => {
+  await useGoogleStorage();
+  disconnectGoogle();
+  globalThis.google.accounts.oauth2.initTokenClient =
+    ({ error_callback: fail }) => ({ requestAccessToken: fail });
+  await reconnectGoogle();
+
+  assert.equal(element("reconnectGoogleBtn").hidden, false);
+  assert.equal(
+    element("result").textContent,
+    "Google authorization was cancelled."
+  );
 });
 
 test("generation reports a missing library", async () => {
@@ -448,7 +575,7 @@ test("clearing settings resets the form", () => {
   assert.equal(selectedStorageType, "local");
 });
 
-test("exported CSV escapes quotes", async (t) => {
+test("exported CSV is safe to open in a spreadsheet", async (t) => {
   let blob;
   t.mock.method(URL, "createObjectURL", (value) => {
     blob = value;
@@ -456,11 +583,11 @@ test("exported CSV escapes quotes", async (t) => {
   });
   document.body = { appendChild() {} };
   t.mock.method(document, "createElement", () => ({ click() {}, remove() {} }));
-  addToHistory({ token, e: 'The "Party"', f: "Ada", scannedAt: "now" });
+  addToHistory({ token, e: 'The "Party"', f: "=1+1", scannedAt: "now" });
   exportHistory();
 
   assert.equal(
-    await blob.text(),
-    '"event","full_name","scanned_at"\r\n"The ""Party""","Ada","now"'
+    Buffer.from(await blob.arrayBuffer()).toString(),
+    '\uFEFF"event","full_name","scanned_at"\r\n"The ""Party""","\'=1+1","now"'
   );
 });

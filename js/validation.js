@@ -1,11 +1,21 @@
-import { appendToSheet, getFirstSheet, isInSheet } from "./google.js";
+import {
+  appendToSheet,
+  connectGoogle,
+  getFirstSheet,
+  hasGoogleToken,
+  isGoogleConfigured,
+  isGoogleConnected,
+  isInSheet
+} from "./google.js";
 import { addToHistory, getHistory, getSavedSettings } from "./store.js";
 import { verifyInvitation } from "./token.js";
 
 const RESULT_VISIBLE_MS = 20000;
+const RECONNECT_BEFORE_EXPIRY_MS = 5 * 60 * 1000;
 
 let resultClearTimer = null;
 let cooldownUntil = 0;
+let renewalTried = false;
 
 export function isCoolingDown() {
   return Date.now() < cooldownUntil;
@@ -21,6 +31,53 @@ export function showValidationResult(message, type) {
     result.textContent = "";
     result.className = "";
   }, RESULT_VISIBLE_MS);
+}
+
+function needsReconnect() {
+  const { storageType, googleSpreadsheetId } = getSavedSettings();
+  const usesGoogle = storageType === "google" &&
+    googleSpreadsheetId &&
+    isGoogleConfigured();
+
+  return Boolean(usesGoogle) && !isGoogleConnected(RECONNECT_BEFORE_EXPIRY_MS);
+}
+
+function updateReconnectButton() {
+  document.getElementById("reconnectGoogleBtn").hidden = !needsReconnect();
+}
+
+// Tries once per token without asking the user. The button is the fallback.
+export async function renewGoogleAccess() {
+  if (!needsReconnect()) {
+    renewalTried = false;
+  } else if (hasGoogleToken() && !renewalTried) {
+    renewalTried = true;
+    try {
+      await connectGoogle("none");
+    } catch {
+      // Expected when the browser blocks the popup.
+    }
+  }
+
+  updateReconnectButton();
+}
+
+export async function reconnectGoogle() {
+  const button = document.getElementById("reconnectGoogleBtn");
+  button.disabled = true;
+
+  try {
+    await connectGoogle();
+  } catch (error) {
+    showValidationResult(error.message, "warning");
+  } finally {
+    button.disabled = false;
+    updateReconnectButton();
+  }
+}
+
+function isForAnotherEvent(invitation, eventName) {
+  return Boolean(eventName) && invitation.e.trim() !== eventName.trim();
 }
 
 async function isAlreadyScanned(record, sheet) {
@@ -64,6 +121,14 @@ export async function handleQrResult(token) {
   const invitation = verifyInvitation(token, settings.key);
   if (!invitation) {
     showValidationResult("Invalid invitation", "invalid");
+    return;
+  }
+
+  if (isForAnotherEvent(invitation, settings.eventName)) {
+    showValidationResult(
+      `Invitation is for another event: ${invitation.e}`,
+      "invalid"
+    );
     return;
   }
 

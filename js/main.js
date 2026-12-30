@@ -10,6 +10,9 @@ import {
   selectGoogleSpreadsheet,
   updateGoogleStorageUi
 } from "./settings.js";
+import { reconnectGoogle, renewGoogleAccess } from "./validation.js";
+
+const GOOGLE_RENEWAL_CHECK_MS = 30000;
 
 const tabButtons = document.querySelectorAll("[data-tab]");
 const tabContents = document.querySelectorAll(".tab-content");
@@ -24,9 +27,14 @@ function openTab(button) {
   button.setAttribute("aria-current", "page");
 
   if (targetTab === "validateTab") {
+    renewGoogleAccess();
     startCamera();
   } else {
     stopCamera();
+  }
+
+  if (targetTab === "settingsTab") {
+    updateGoogleStorageUi();
   }
 
   if (targetTab === "historyTab") {
@@ -52,7 +60,9 @@ on("darkMode", "change", (event) => {
 on("logoFile", "change", handleLogoFileChange);
 on("removeLogoBtn", "click", removeLogo);
 on("selectGoogleSpreadsheetBtn", "click", selectGoogleSpreadsheet);
+on("reconnectGoogleBtn", "click", reconnectGoogle);
 on("exportHistoryBtn", "click", exportHistory);
 on("clearHistoryBtn", "click", clearHistory);
 
 loadSettings();
+setInterval(renewGoogleAccess, GOOGLE_RENEWAL_CHECK_MS);

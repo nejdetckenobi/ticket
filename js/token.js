@@ -26,13 +26,16 @@ function sign(message, key) {
 
 export function createInvitationToken(eventName, fullname, key) {
   const header = encodeJson({ alg: "HS256", typ: "INV" });
-  const payload = encodeJson({ e: eventName, f: fullname });
+  // The ID tells apart guests who share a name.
+  const id = crypto.randomUUID().slice(0, 8);
+  const payload = encodeJson({ e: eventName, f: fullname, i: id });
   const signingInput = `${header}.${payload}`;
 
   return `${signingInput}.${sign(signingInput, key)}`;
 }
 
 // Returns the invitation payload, or null when the token is not valid.
+// Invitations created before IDs existed have no "i".
 export function verifyInvitation(token, key) {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
@@ -42,12 +45,12 @@ export function verifyInvitation(token, key) {
 
   try {
     const header = decodeJson(headerPart);
-    const { e, f } = decodeJson(payloadPart);
+    const { e, f, i } = decodeJson(payloadPart);
     const isValid = header.alg === "HS256" &&
       typeof e === "string" &&
       typeof f === "string";
 
-    return isValid ? { e, f } : null;
+    return isValid ? { e, f, i } : null;
   } catch {
     return null;
   }

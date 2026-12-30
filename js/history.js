@@ -42,7 +42,9 @@ export function clearHistory() {
 }
 
 function escapeCsv(value) {
-  return `"${String(value ?? "").replace(/"/g, '""')}"`;
+  // Spreadsheets run cells starting with these characters as formulas.
+  const text = String(value ?? "").replace(/^[=+\-@\t\r]/, "'$&");
+  return `"${text.replace(/"/g, '""')}"`;
 }
 
 export function exportHistory() {
@@ -57,7 +59,8 @@ export function exportHistory() {
     .join("\r\n");
 
   downloadBlob(
-    new Blob([csv], { type: "text/csv;charset=utf-8" }),
+    // Excel needs the byte order mark to read the file as UTF-8.
+    new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }),
     "invitation-history.csv"
   );
 }

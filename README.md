@@ -53,6 +53,18 @@ The first worksheet receives `event`, `full_name`, `scanned_at`, and `token`
 columns. When Google storage and duplicate prevention are enabled, that token
 column is used for cross-device duplicate checks.
 
+Google access expires after about an hour. The app tries to renew it by itself
+five minutes before that. Google only offers a popup for this, so allow popups
+for the site on validating devices. When the renewal fails, the validation screen
+shows a **Reconnect Google** button.
+
+## Invitations
+
+Every generated invitation has its own ID, so guests with the same name get
+different invitations. Generating again for the same guest creates another valid
+invitation. When an event name is set on the validating device, invitations for
+other events are rejected.
+
 Camera access, Google authorization, and Google Picker require the deployed app
 to be served from an authorized HTTPS origin (localhost may be used during
 development where supported).

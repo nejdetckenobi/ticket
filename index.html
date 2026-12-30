@@ -83,9 +83,9 @@
       <button type="button" id="selectGoogleSpreadsheetBtn">
         Connect Google / Select spreadsheet
       </button>
-      <div id="googleSpreadsheetStatus"></div>
+      <div id="googleSpreadsheetStatus" role="status"></div>
     </div>
-    <div id="settingsNotice"></div>
+    <div id="settingsNotice" role="status"></div>
     <label id="duplicateSetting">
       <input type="checkbox" id="preventDuplicates">
       Prevent duplicate validation
@@ -117,7 +117,8 @@
     <div id="reader">
       <video id="qrVideo" playsinline></video>
     </div>
-    <div id="result"></div>
+    <button type="button" id="reconnectGoogleBtn" hidden>Reconnect Google</button>
+    <div id="result" role="status"></div>
   </section>
 
   <section id="historyTab" class="tab-content">
