@@ -36,6 +36,12 @@ Copy `google-config.example.js` to `google-config.js` and fill in the local
 values. Because `google-config.js` is ignored by Git, those values remain only
 on the local machine.
 
+Serve the project directory over HTTP (for example `python3 -m http.server`);
+browsers do not load JavaScript modules from `file://` URLs.
+
+Run the tests with `node --test` (Node.js 22.7 or later, no dependencies
+required).
+
 These values identify a browser application and are not server-side secrets.
 Their origin and API restrictions are still required to prevent unauthorized
 use. Google OAuth access tokens are kept in memory only and are never written
@@ -46,6 +52,18 @@ Google Sheets file through the picker; uploaded `.xlsx` files are not accepted.
 The first worksheet receives `event`, `full_name`, `scanned_at`, and `token`
 columns. When Google storage and duplicate prevention are enabled, that token
 column is used for cross-device duplicate checks.
+
+Google access expires after about an hour. The app tries to renew it by itself
+five minutes before that. Google only offers a popup for this, so allow popups
+for the site on validating devices. When the renewal fails, the validation screen
+shows a **Reconnect Google** button.
+
+## Invitations
+
+Every generated invitation has its own ID, so guests with the same name get
+different invitations. Generating again for the same guest creates another valid
+invitation. When an event name is set on the validating device, invitations for
+other events are rejected.
 
 Camera access, Google authorization, and Google Picker require the deployed app
 to be served from an authorized HTTPS origin (localhost may be used during
@@ -61,4 +79,5 @@ Logo-free QR codes use QRious. When QR artwork is configured, TicketToken uses
 [qart.js 1.1.1](https://github.com/kciter/qart.js) to blend the locally
 processed image into a high-error-correction QR code. qart.js is distributed
 under the [GNU GPL v3](https://github.com/kciter/qart.js/blob/master/LICENSE).
-Both libraries are loaded from jsDelivr at pinned versions.
+All libraries are loaded from jsDelivr at pinned versions and verified with the
+`integrity` hashes in `index.html`. Update the hash together with the version.
