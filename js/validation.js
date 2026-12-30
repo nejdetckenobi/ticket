@@ -22,7 +22,7 @@ export function isCoolingDown() {
 }
 
 function renderResult(type, title, name, details) {
-  document.getElementById("scanTicket").className = `ticket ${type}`;
+  document.getElementById("scanTicket").className = type;
   document.getElementById("resultTitle").textContent = title;
   document.getElementById("resultName").textContent = name;
   document.getElementById("resultDetails").textContent = details;

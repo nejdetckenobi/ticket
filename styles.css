@@ -191,9 +191,9 @@ nav button:focus-visible {
 
 /* Tickets */
 
-.ticket,
 #homeTicket,
-#newTicket {
+#newTicket,
+#scanTicket {
   --ticket-dark: #1c3c87;
   --ticket-paper: #c0dcf8;
   --ticket-line: #6c88d6;
@@ -207,22 +207,22 @@ nav button:focus-visible {
   width: 100%;
 }
 
-#homeTicket .paper {
+.ticket-art .paper {
   fill: var(--ticket-paper);
 }
 
-#homeTicket .stub {
+.ticket-art .stub {
   fill: var(--ticket-dark);
 }
 
-#homeTicket .line,
-#homeTicket .rule {
+.ticket-art .line,
+.ticket-art .rule {
   fill: none;
   stroke: var(--ticket-line);
   stroke-width: 2;
 }
 
-#homeTicket .rule {
+.ticket-art .rule {
   stroke: var(--ticket-ink);
 }
 
@@ -276,94 +276,6 @@ nav button:focus-visible {
 
 #homeActions button {
   flex: 1 1 180px;
-}
-
-.ticket {
-  --hole: var(--page);
-  position: relative;
-  isolation: isolate;
-  background: var(--ticket-paper);
-  transition: background-color .2s;
-}
-
-/* Punched side edges and corners, painted in the page color */
-.ticket::before,
-.ticket::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.ticket::before {
-  inset: 18px 0;
-  background:
-    radial-gradient(circle at 0 50%, var(--hole) 4.5px, transparent 5px) left / 5px 15px repeat-y,
-    radial-gradient(circle at 100% 50%, var(--hole) 4.5px, transparent 5px) right / 5px 15px repeat-y;
-  background-repeat: no-repeat round;
-}
-
-.ticket::after {
-  --cut: var(--hole) 17.5px, transparent 18px;
-  background:
-    radial-gradient(circle at 0 0, var(--cut)) 0 0,
-    radial-gradient(circle at 100% 0, var(--cut)) 100% 0,
-    radial-gradient(circle at 0 100%, var(--cut)) 0 100%,
-    radial-gradient(circle at 100% 100%, var(--cut)) 100% 100%;
-  background-size: 18px 18px;
-  background-repeat: no-repeat;
-}
-
-.ticket-stub {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  min-height: 160px;
-  padding: 24px 28px 28px;
-  color: var(--ticket-paper);
-  background: var(--ticket-dark);
-  transition: background-color .2s;
-}
-
-.ticket-stub::before {
-  font: 900 2.5rem/1 "Font Awesome 6 Free";
-}
-
-.ticket-stub > div {
-  flex: 1;
-  min-width: 0;
-}
-
-/* Torn edge between the ticket and the stub */
-.ticket-stub::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 4px;
-  background: radial-gradient(circle at 50% 0, var(--ticket-paper) 3.5px, transparent 4px) 0 0 / 10px 4px;
-  background-repeat: round no-repeat;
-}
-
-/* Thin inner frame with concave corners */
-.ticket-frame {
-  --arc: transparent 11px, var(--ticket-line) 11.5px 12.5px, transparent 13px;
-  --line: linear-gradient(var(--ticket-line), var(--ticket-line));
-  position: absolute;
-  inset: 13px;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 0 0, var(--arc)) 0 0 / 13px 13px,
-    radial-gradient(circle at 100% 0, var(--arc)) 100% 0 / 13px 13px,
-    radial-gradient(circle at 0 100%, var(--arc)) 0 100% / 13px 13px,
-    radial-gradient(circle at 100% 100%, var(--arc)) 100% 100% / 13px 13px,
-    var(--line) 50% 0 / calc(100% - 24px) 1.5px,
-    var(--line) 50% 100% / calc(100% - 24px) 1.5px,
-    var(--line) 0 50% / 1.5px calc(100% - 24px),
-    var(--line) 100% 50% / 1.5px calc(100% - 24px);
-  background-repeat: no-repeat;
 }
 
 /* The ticket on the Create tab. Positions are the drawing's own units, see
@@ -639,19 +551,37 @@ nav button:focus-visible {
 
 /* Scan */
 
+/* Same drawing units as the ticket on the Create tab, a little smaller on
+   short screens so that the camera stays in view */
 #scanTicket {
-  padding-top: 24px;
-  width: min(100%, 480px);
+  --unit: clamp(.8px, (100svh - 110px) / 600, 1px);
+  position: relative;
+  width: calc(280 * var(--unit));
+  height: calc(600 * var(--unit));
   margin: 0 auto;
+  color: var(--ticket-ink);
+}
+
+#scanTicket > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#scanTicket .line,
+#scanTicket .rule {
+  stroke-width: 1.5;
+}
+
+#scanTicket path {
+  transition: fill .2s, stroke .2s;
 }
 
 #reader {
-  position: relative;
-  height: min(100vw - 80px, 44svh);
-  margin: 0 24px 20px;
+  position: absolute;
+  inset: calc(340 * var(--unit)) calc(28 * var(--unit)) calc(36 * var(--unit));
   overflow: hidden;
   background: #000000;
-  border-radius: 6px;
 }
 
 #reader video {
@@ -667,7 +597,7 @@ nav button:focus-visible {
   content: "";
   position: absolute;
   inset: 0;
-  width: min(60%, 220px);
+  width: 70%;
   aspect-ratio: 1;
   margin: auto;
   background:
@@ -689,7 +619,7 @@ nav button:focus-visible {
 }
 
 #cooldown svg {
-  width: 112px;
+  width: 50%;
   fill: rgb(255 255 255 / .25);
   transform: rotate(-90deg);
 }
@@ -700,14 +630,6 @@ nav button:focus-visible {
   stroke: #ffffff;
   stroke-width: 16;
   stroke-dasharray: 100;
-}
-
-#result {
-  overflow-wrap: anywhere;
-}
-
-.idle #result > div {
-  display: none;
 }
 
 #scanTicket.success {
@@ -732,44 +654,75 @@ nav button:focus-visible {
   --ticket-ink: #4d0d09;
 }
 
-.idle .ticket-stub::before {
-  content: "\f029";
+/* The state in the dark band, an icon above the title */
+#result::before {
+  position: absolute;
+  inset: calc(28 * var(--unit)) 0 auto;
+  font: 900 calc(30 * var(--unit))/1 "Font Awesome 6 Free";
+  text-align: center;
+  color: var(--ticket-paper);
 }
 
-.success .ticket-stub::before {
+.idle #result::before {
+  content: "\f029";
+  top: calc(44 * var(--unit));
+  font-size: calc(44 * var(--unit));
+}
+
+.success #result::before {
   content: "\f00c";
 }
 
-.duplicate .ticket-stub::before {
+.duplicate #result::before {
   content: "\f1da";
 }
 
-.warning .ticket-stub::before {
+.warning #result::before {
   content: "\f071";
 }
 
-.invalid .ticket-stub::before {
+.invalid #result::before {
   content: "\f00d";
 }
 
 /* System fonts have no condensed slab serif, so a wider box is squeezed. */
 #resultTitle {
-  width: calc(100% / .7);
-  margin-bottom: 10px;
-  padding-bottom: 8px;
-  font-family: var(--slab);
-  font-size: 2.1rem;
-  font-weight: 700;
-  line-height: 1.05;
-  border-bottom: 1.5px solid;
-  transform: scaleX(.7);
+  position: absolute;
+  top: calc(66 * var(--unit));
+  left: calc(20 * var(--unit));
+  width: calc(240 * var(--unit) / .75);
+  font: 700 calc(28 * var(--unit))/1.3 var(--slab);
+  text-align: center;
+  white-space: nowrap;
+  color: var(--ticket-paper);
+  transform: scaleX(.75);
   transform-origin: 0 0;
 }
 
+#resultText,
+#scanHint {
+  position: absolute;
+  inset: calc(170 * var(--unit)) calc(32 * var(--unit)) calc(296 * var(--unit));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: safe center;
+  gap: calc(4 * var(--unit));
+  overflow: hidden auto;
+  font-size: calc(15 * var(--unit));
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+#scanTicket:not(.idle) #scanHint {
+  display: none;
+}
+
 #resultName {
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.3;
+  width: calc(100% / .75);
+  font: 700 calc(27 * var(--unit))/1.1 var(--narrow);
+  transform: scaleX(.75);
+  transform-origin: 0 0;
 }
 
 #resultDetails {

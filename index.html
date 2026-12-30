@@ -32,9 +32,9 @@
 
   <section id="homeTab" class="tab-content active">
     <h1>
-      <svg id="homeTicket" viewBox="0 0 600 280" role="img" aria-label="TicketToken">
+      <svg id="homeTicket" class="ticket-art" viewBox="0 0 600 280" role="img" aria-label="TicketToken">
         <clipPath id="ticketOutline">
-          <path d="M27 0H573a27 27 0 0 0 27 27v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a27 27 0 0 0-27 27H27a27 27 0 0 0-27-27v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a27 27 0 0 0 27-27z" />
+          <path id="ticketShape" d="M27 0H573a27 27 0 0 0 27 27v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a27 27 0 0 0-27 27H27a27 27 0 0 0-27-27v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a27 27 0 0 0 27-27z" />
         </clipPath>
         <g clip-path="url(#ticketOutline)">
           <path class="paper" d="M0 0H600V280H0z" />
@@ -72,7 +72,27 @@
   </section>
 
   <section id="validateTab" class="tab-content" aria-label="Scan">
-    <div id="scanTicket" class="ticket idle">
+    <!-- The ticket from js/ticket-image.js with the camera in place of the QR code -->
+    <div id="scanTicket" class="idle">
+      <svg class="ticket-art" viewBox="0 0 280 600" aria-hidden="true">
+        <clipPath id="scanTicketOutline">
+          <use href="#ticketShape" transform="translate(280 0) rotate(90)" />
+        </clipPath>
+        <g clip-path="url(#scanTicketOutline)">
+          <path class="paper" d="M0 0H280V600H0z" />
+          <path class="stub" d="M0 0V120q7 9 14 0t14 0q7 9 14 0t14 0q7 9 14 0t14 0q7 9 14 0t14 0q7 9 14 0t14 0q7 9 14 0t14 0q7 9 14 0t14 0q7 9 14 0t14 0q7 9 14 0t14 0q7 9 14 0t14 0V0z" />
+        </g>
+        <path class="line" d="M36 14H244a22 22 0 0 0 22 22V564a22 22 0 0 0-22 22H36a22 22 0 0 0-22-22V36a22 22 0 0 0 22-22z" />
+        <path class="rule" d="M90 146.75H190M62 156.75H218M32 166.75H248M32 306.75H248M62 316.75H218M90 326.75H190" />
+      </svg>
+      <div id="result" role="status">
+        <p id="resultTitle"></p>
+        <div id="resultText">
+          <p id="resultName"></p>
+          <p id="resultDetails"></p>
+        </div>
+      </div>
+      <p id="scanHint">Point the camera at an invitation.</p>
       <div id="reader">
         <video id="qrVideo" playsinline></video>
         <div id="cooldown" aria-hidden="true" hidden>
@@ -82,14 +102,6 @@
           </svg>
         </div>
       </div>
-      <div id="result" class="ticket-stub" role="status">
-        <div>
-          <p id="resultTitle"></p>
-          <p id="resultName"></p>
-          <p id="resultDetails"></p>
-        </div>
-      </div>
-      <div class="ticket-frame" aria-hidden="true"></div>
     </div>
     <button type="button" id="reconnectGoogleBtn" hidden>Reconnect Google</button>
   </section>
