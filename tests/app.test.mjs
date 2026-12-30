@@ -115,7 +115,7 @@ beforeEach(() => {
 });
 
 function resultType() {
-  return element("result").className.replace("ticket ", "");
+  return element("scanTicket").className.replace("ticket ", "");
 }
 
 function failHistoryWrites() {

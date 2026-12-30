@@ -22,7 +22,7 @@ export function isCoolingDown() {
 }
 
 function renderResult(type, title, name, details) {
-  document.getElementById("result").className = type && `ticket ${type}`;
+  document.getElementById("scanTicket").className = `ticket ${type}`;
   document.getElementById("resultTitle").textContent = title;
   document.getElementById("resultName").textContent = name;
   document.getElementById("resultDetails").textContent = details;
@@ -52,7 +52,7 @@ export function showValidationResult(
 
   clearTimeout(resultClearTimer);
   resultClearTimer = setTimeout(
-    () => renderResult("", "", "", ""),
+    () => renderResult("idle", "", "", ""),
     RESULT_VISIBLE_MS
   );
 }

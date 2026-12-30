@@ -72,25 +72,26 @@
   </section>
 
   <section id="validateTab" class="tab-content" aria-label="Scan">
-    <div id="reader">
-      <video id="qrVideo" playsinline></video>
-      <div id="cooldown" aria-hidden="true" hidden>
-        <svg viewBox="0 0 32 32">
-          <circle cx="16" cy="16" r="16" />
-          <circle id="cooldownPie" cx="16" cy="16" r="8" pathLength="100" />
-        </svg>
+    <div id="scanTicket" class="ticket idle">
+      <div id="reader">
+        <video id="qrVideo" playsinline></video>
+        <div id="cooldown" aria-hidden="true" hidden>
+          <svg viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="16" />
+            <circle id="cooldownPie" cx="16" cy="16" r="8" pathLength="100" />
+          </svg>
+        </div>
       </div>
-    </div>
-    <button type="button" id="reconnectGoogleBtn" hidden>Reconnect Google</button>
-    <div id="result" role="status">
-      <div class="ticket-stub" aria-hidden="true"></div>
-      <div class="ticket-body">
-        <p id="resultTitle"></p>
-        <p id="resultName"></p>
-        <p id="resultDetails"></p>
+      <div id="result" class="ticket-stub" role="status">
+        <div>
+          <p id="resultTitle"></p>
+          <p id="resultName"></p>
+          <p id="resultDetails"></p>
+        </div>
       </div>
       <div class="ticket-frame" aria-hidden="true"></div>
     </div>
+    <button type="button" id="reconnectGoogleBtn" hidden>Reconnect Google</button>
   </section>
 
   <section id="historyTab" class="tab-content" aria-label="History">
