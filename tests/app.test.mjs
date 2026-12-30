@@ -81,6 +81,7 @@ const { clearSettings, loadSettings, saveSettings, selectGoogleSpreadsheet } =
   await import("../js/settings.js");
 const { addToHistory, getHistory, getSavedSettings, updateSavedSettings } =
   await import("../js/store.js");
+const { fitText } = await import("../js/ticket-image.js");
 const { createInvitationToken, verifyInvitation } =
   await import("../js/token.js");
 const { handleQrResult, reconnectGoogle, renewGoogleAccess } =
@@ -533,6 +534,25 @@ test("generation reports a missing library", async () => {
   assert.deepEqual(alerts, [
     "QR generation failed: Library could not be loaded: QRious"
   ]);
+});
+
+test("ticket text wraps and shrinks until it fits, without losing words", () => {
+  const context = {
+    measureText: (text) => ({
+      width: text.length * parseInt(context.font.split(" ")[1])
+    })
+  };
+  const box = { font: "serif", size: 20, width: 100, maxLines: 2 };
+
+  assert.deepEqual(fitText(context, " Ada ", box), { lines: ["Ada"], size: 20 });
+  assert.deepEqual(
+    fitText(context, "Ada Çelik", box),
+    { lines: ["Ada", "Çelik"], size: 20 }
+  );
+  assert.deepEqual(
+    fitText(context, "Ada Nur Çelik Karaosmanoğlu", box),
+    { lines: ["Ada Nur Çelik", "Karaosmanoğlu"], size: 7 }
+  );
 });
 
 test("selecting a spreadsheet saves it", async () => {

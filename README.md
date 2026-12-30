@@ -60,6 +60,9 @@ shows a **Reconnect Google** button.
 
 ## Invitations
 
+Invitations are shared or downloaded as a ticket image that shows the event name,
+the guest's name and the QR code.
+
 Every generated invitation has its own ID, so guests with the same name get
 different invitations. Generating again for the same guest creates another valid
 invitation. When an event name is set on the validating device, invitations for
