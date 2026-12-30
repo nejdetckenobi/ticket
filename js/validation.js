@@ -1,0 +1,104 @@
+import { appendToSheet, getFirstSheet, isInSheet } from "./google.js";
+import { addToHistory, getHistory, getSavedSettings } from "./store.js";
+import { verifyInvitation } from "./token.js";
+
+const RESULT_VISIBLE_MS = 20000;
+
+let resultClearTimer = null;
+let cooldownUntil = 0;
+
+export function isCoolingDown() {
+  return Date.now() < cooldownUntil;
+}
+
+export function showValidationResult(message, type) {
+  const result = document.getElementById("result");
+  result.textContent = message;
+  result.className = type;
+
+  clearTimeout(resultClearTimer);
+  resultClearTimer = setTimeout(() => {
+    result.textContent = "";
+    result.className = "";
+  }, RESULT_VISIBLE_MS);
+}
+
+async function isAlreadyScanned(record, sheet) {
+  return sheet
+    ? isInSheet(sheet, record)
+    : getHistory().some((item) => item.token === record.token);
+}
+
+// Returns a message for every storage that could not be written.
+async function saveValidation(record, settings, sheet) {
+  const errors = [];
+
+  try {
+    addToHistory(record);
+  } catch (error) {
+    errors.push(`could not save history: ${error.message}`);
+  }
+
+  if (settings.storageType === "google") {
+    try {
+      await appendToSheet(
+        sheet || await getFirstSheet(settings.googleSpreadsheetId),
+        record
+      );
+    } catch (error) {
+      errors.push(`could not save to Google: ${error.message}`);
+    }
+  }
+
+  return errors;
+}
+
+export async function handleQrResult(token) {
+  const settings = getSavedSettings();
+
+  if (!settings.key) {
+    showValidationResult("Enter a key.", "invalid");
+    return;
+  }
+
+  const invitation = verifyInvitation(token, settings.key);
+  if (!invitation) {
+    showValidationResult("Invalid invitation", "invalid");
+    return;
+  }
+
+  const record = { ...invitation, token };
+  let sheet = null;
+
+  if (settings.preventDuplicates) {
+    try {
+      if (settings.storageType === "google") {
+        sheet = await getFirstSheet(settings.googleSpreadsheetId);
+      }
+
+      if (await isAlreadyScanned(record, sheet)) {
+        showValidationResult("Invitation already validated", "duplicate");
+        return;
+      }
+    } catch (error) {
+      showValidationResult(
+        `Duplicate check failed: ${error.message}\nInvitation was not validated.`,
+        "warning"
+      );
+      return;
+    }
+  }
+
+  const successMessage = `Event: ${record.e}\nFullname: ${record.f}`;
+  record.scannedAt = new Date().toISOString();
+  showValidationResult(successMessage, "success");
+  cooldownUntil = Date.now() + (settings.cooldownSeconds || 0) * 1000;
+
+  const errors = await saveValidation(record, settings, sheet);
+  if (errors.length > 0) {
+    showValidationResult(
+      `${successMessage}\nValidated, but ${errors.join("\nand ")}`,
+      "warning"
+    );
+  }
+}

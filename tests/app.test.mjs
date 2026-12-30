@@ -1,0 +1,466 @@
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { beforeEach, test } from "node:test";
+
+const KEY = "secret";
+const GOOGLE_CONFIG = {
+  googleClientId: "id",
+  googleApiKey: "key",
+  googleAppId: "app"
+};
+
+const CryptoJS = {
+  enc: {
+    Utf8: { parse: (text) => Buffer.from(text) },
+    Base64: {
+      stringify: (bytes) => bytes.toString("base64"),
+      parse: (text) => ({
+        toString: () => Buffer.from(text, "base64").toString("utf8")
+      })
+    }
+  },
+  HmacSHA256: (message, key) =>
+    createHmac("sha256", key).update(message).digest()
+};
+
+const elements = new Map();
+const storage = new Map();
+let alerts;
+let selectedStorageType;
+
+function createElement() {
+  return {
+    value: "",
+    textContent: "",
+    className: "",
+    removeAttribute() {},
+    getContext: () => ({}),
+    play: async () => {}
+  };
+}
+
+function element(id) {
+  if (!elements.has(id)) elements.set(id, createElement());
+  return elements.get(id);
+}
+
+Object.assign(globalThis, {
+  window: globalThis,
+  CryptoJS,
+  QArt: class {},
+  jsQR: () => null,
+  alert: (message) => alerts.push(message),
+  confirm: () => true,
+  applyTicketTokenTheme() {},
+  requestAnimationFrame() {},
+  localStorage: {
+    getItem: (name) => storage.get(name) ?? null,
+    setItem: (name, value) => storage.set(name, value),
+    removeItem: (name) => storage.delete(name)
+  },
+  document: {
+    createElement,
+    getElementById: element,
+    addEventListener: (_, listener) => listener(),
+    querySelector: (selector) => {
+      const type = /\[value="(\w+)"\]/.exec(selector)?.[1];
+      return {
+        value: selectedStorageType,
+        set checked(_) { selectedStorageType = type; }
+      };
+    }
+  }
+});
+
+const { generateInvitation } = await import("../js/generate.js");
+const { disconnectGoogle, pickGoogleSpreadsheet } =
+  await import("../js/google.js");
+const { exportHistory } = await import("../js/history.js");
+const { startCamera, stopCamera } = await import("../js/scanner.js");
+const { clearSettings, loadSettings, saveSettings, selectGoogleSpreadsheet } =
+  await import("../js/settings.js");
+const { addToHistory, getHistory, getSavedSettings, updateSavedSettings } =
+  await import("../js/store.js");
+const { createInvitationToken, verifyInvitation } =
+  await import("../js/token.js");
+const { handleQrResult } = await import("../js/validation.js");
+
+const saveToStorage = localStorage.setItem;
+const token = createInvitationToken("Party", "Ada Çelik", KEY);
+
+// showValidationResult keeps a 20 s timer; do not let it hold the process open.
+const setTimer = globalThis.setTimeout;
+globalThis.setTimeout = (...args) => setTimer(...args).unref();
+
+beforeEach(() => {
+  elements.clear();
+  storage.clear();
+  alerts = [];
+  selectedStorageType = "local";
+  localStorage.setItem = saveToStorage;
+  globalThis.QRious = class {};
+  delete globalThis.INVITATION_CONFIG;
+  disconnectGoogle();
+  updateSavedSettings({ key: KEY });
+});
+
+function failHistoryWrites() {
+  localStorage.setItem = () => {
+    throw new Error("quota exceeded");
+  };
+}
+
+// Fakes sign-in, the picker and an in-memory sheet.
+function fakeGoogle({ rows = [], pick = { action: "picked", docs: [{ id: "sheet", name: "Guests" }] } } = {}) {
+  const requests = [];
+
+  class DocsView {
+    setIncludeFolders() { return this; }
+    setSelectFolderEnabled() { return this; }
+    setMimeTypes() { return this; }
+  }
+  class PickerBuilder {
+    setAppId() { return this; }
+    setDeveloperKey() { return this; }
+    setOAuthToken() { return this; }
+    addView() { return this; }
+    setCallback(callback) { this.callback = callback; return this; }
+    build() { return { setVisible: () => this.callback(pick) }; }
+  }
+
+  Object.assign(globalThis, {
+    INVITATION_CONFIG: GOOGLE_CONFIG,
+    gapi: { load: (_, { callback }) => callback() },
+    google: {
+      accounts: {
+        oauth2: {
+          initTokenClient: ({ callback }) => ({
+            requestAccessToken: () =>
+              callback({ access_token: "token", expires_in: 3600 })
+          })
+        }
+      },
+      picker: {
+        Action: { PICKED: "picked", CANCEL: "cancel" },
+        ViewId: {},
+        DocsView,
+        PickerBuilder
+      }
+    },
+    fetch: async (url, { method = "GET", body }) => {
+      const range = decodeURIComponent(url.split("/values/")[1] ?? "");
+      requests.push({ method, range, row: body && JSON.parse(body).values[0] });
+      const values = range.includes("!A2:D") ? rows.slice(1) : rows.slice(0, 1);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => range
+          ? { values }
+          : { sheets: [{ properties: { title: "Bob's", index: 0 } }] }
+      };
+    }
+  });
+  return requests;
+}
+
+function fakeCamera() {
+  const track = { stopped: false, stop() { this.stopped = true; } };
+  const requests = [];
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: {
+      mediaDevices: {
+        getUserMedia: () => new Promise((resolve) => requests.push(resolve))
+      }
+    }
+  });
+  return {
+    track,
+    grant: () => requests[0]({ getTracks: () => [track] })
+  };
+}
+
+const nextTick = () => new Promise((resolve) => setImmediate(resolve));
+
+// scanner.js looks its video element up once, on import.
+const video = element("qrVideo");
+
+test("camera keeps running while the tab stays open", async () => {
+  const camera = fakeCamera();
+  const started = startCamera();
+  await nextTick();
+  camera.grant();
+  await started;
+
+  assert.equal(camera.track.stopped, false);
+  stopCamera();
+  assert.equal(camera.track.stopped, true);
+});
+
+test("camera granted after leaving the tab is stopped", async () => {
+  const camera = fakeCamera();
+  const started = startCamera();
+  await nextTick();
+  stopCamera();
+  camera.grant();
+  await started;
+
+  assert.equal(camera.track.stopped, true);
+  assert.equal(video.srcObject, null);
+});
+
+test("leaving the tab while playback starts shows no error", async (t) => {
+  const camera = fakeCamera();
+  let rejectPlay;
+  t.mock.method(video, "play", () => new Promise((_, reject) => {
+    rejectPlay = reject;
+  }));
+
+  const started = startCamera();
+  await nextTick();
+  camera.grant();
+  await nextTick();
+  stopCamera();
+  rejectPlay(new Error("play interrupted"));
+  await started;
+
+  assert.equal(camera.track.stopped, true);
+  assert.equal(element("result").textContent, "");
+});
+
+test("token format is unchanged", () => {
+  const [header, payload, signature] = token.split(".");
+  const decode = (part) => Buffer.from(part, "base64url").toString();
+
+  assert.equal(decode(header), '{"alg":"HS256","typ":"INV"}');
+  assert.equal(decode(payload), '{"e":"Party","f":"Ada Çelik"}');
+  assert.equal(
+    signature,
+    createHmac("sha256", KEY).update(`${header}.${payload}`).digest("base64url")
+  );
+});
+
+test("only intact tokens signed with the key are valid", () => {
+  assert.deepEqual(
+    verifyInvitation(token, KEY),
+    { e: "Party", f: "Ada Çelik" }
+  );
+  assert.equal(verifyInvitation(token, "other"), null);
+  assert.equal(verifyInvitation(`${token}x`, KEY), null);
+  assert.equal(verifyInvitation("not a token", KEY), null);
+  assert.equal(
+    verifyInvitation(createInvitationToken(1, "Ada", KEY), KEY),
+    null
+  );
+});
+
+test("valid invitation is accepted and saved", async () => {
+  await handleQrResult(token);
+
+  assert.equal(element("result").className, "success");
+  assert.equal(
+    element("result").textContent,
+    "Event: Party\nFullname: Ada Çelik"
+  );
+  assert.equal(getHistory()[0].token, token);
+  assert.ok(getHistory()[0].scannedAt);
+});
+
+test("invalid invitation is rejected", async () => {
+  await handleQrResult(createInvitationToken("Party", "Ada", "other"));
+
+  assert.equal(element("result").className, "invalid");
+  assert.equal(getHistory().length, 0);
+});
+
+test("local duplicates are rejected only when prevention is on", async () => {
+  await handleQrResult(token);
+  await handleQrResult(token);
+  assert.equal(getHistory().length, 2);
+
+  updateSavedSettings({ preventDuplicates: true });
+  await handleQrResult(token);
+  assert.equal(element("result").className, "duplicate");
+  assert.equal(getHistory().length, 2);
+});
+
+test("history write failure keeps the invitation valid", async () => {
+  failHistoryWrites();
+  await handleQrResult(token);
+
+  assert.equal(element("result").className, "warning");
+  assert.match(
+    element("result").textContent,
+    /Fullname: Ada Çelik\nValidated, but could not save history: quota exceeded/
+  );
+});
+
+async function connectGoogle(options) {
+  const requests = fakeGoogle(options);
+  await pickGoogleSpreadsheet();
+  updateSavedSettings({
+    storageType: "google",
+    googleSpreadsheetId: "sheet",
+    preventDuplicates: true
+  });
+  return requests;
+}
+
+const HEADER = ["event", "full_name", "scanned_at", "token"];
+
+test("first Google validation writes the header and the row", async () => {
+  const requests = await connectGoogle();
+  await handleQrResult(token);
+
+  const writes = requests.filter(({ method }) => method !== "GET");
+  assert.deepEqual(writes[0], {
+    method: "PUT",
+    range: "'Bob''s'!A1:D1?valueInputOption=RAW",
+    row: HEADER
+  });
+  assert.equal(writes[1].method, "POST");
+  assert.match(writes[1].range, /^'Bob''s'!A:D:append\?/);
+  assert.deepEqual(
+    writes[1].row,
+    ["Party", "Ada Çelik", getHistory()[0].scannedAt, token]
+  );
+  assert.equal(element("result").className, "success");
+});
+
+test("old sheets get the token header", async () => {
+  const requests = await connectGoogle({ rows: [HEADER.slice(0, 3)] });
+  await handleQrResult(token);
+
+  const write = requests.find(({ method }) => method === "PUT");
+  assert.equal(write.range, "'Bob''s'!D1?valueInputOption=RAW");
+  assert.deepEqual(write.row, ["token"]);
+});
+
+test("Google duplicates match by token, or by payload in old rows", async () => {
+  for (const row of [["", "", "", token], ["Party", "Ada Çelik"]]) {
+    await connectGoogle({ rows: [HEADER, row] });
+    await handleQrResult(token);
+    assert.equal(element("result").className, "duplicate");
+  }
+
+  await connectGoogle({ rows: [HEADER, ["Party", "Ada Çelik", "", "other"]] });
+  await handleQrResult(token);
+  assert.equal(element("result").className, "success");
+});
+
+test("history write failure does not skip Google storage", async () => {
+  const requests = await connectGoogle({ rows: [HEADER] });
+  failHistoryWrites();
+  await handleQrResult(token);
+
+  assert.ok(requests.some(({ method }) => method === "POST"));
+  assert.equal(element("result").className, "warning");
+});
+
+test("failed Google duplicate check does not accept the invitation", async () => {
+  await connectGoogle();
+  disconnectGoogle();
+  await handleQrResult(token);
+
+  assert.match(
+    element("result").textContent,
+    /^Duplicate check failed: Reconnect Google from Settings/
+  );
+  assert.equal(getHistory().length, 0);
+});
+
+test("generation reports a missing library", async () => {
+  delete globalThis.QRious;
+  updateSavedSettings({ eventName: "Party" });
+  element("fullname").value = "Ada";
+  await generateInvitation();
+
+  assert.deepEqual(alerts, [
+    "QR generation failed: Library could not be loaded: QRious"
+  ]);
+});
+
+test("selecting a spreadsheet saves it", async () => {
+  fakeGoogle();
+  await selectGoogleSpreadsheet();
+
+  assert.equal(getSavedSettings().googleSpreadsheetId, "sheet");
+  assert.equal(getSavedSettings().storageType, "google");
+  assert.equal(
+    element("googleSpreadsheetStatus").textContent,
+    "Selected: Guests"
+  );
+});
+
+test("cancelling the picker restores the spreadsheet status", async () => {
+  fakeGoogle({ pick: { action: "cancel" } });
+  selectedStorageType = "google";
+  await selectGoogleSpreadsheet();
+
+  assert.equal(
+    element("googleSpreadsheetStatus").textContent,
+    "No spreadsheet selected."
+  );
+  assert.equal(element("selectGoogleSpreadsheetBtn").disabled, false);
+});
+
+test("Google Picker can be loaded again after a failure", async () => {
+  // A fresh module instance, because a loaded picker is cached.
+  const google = await import("../js/google.js?picker-retry");
+  let attempts = 0;
+  fakeGoogle();
+  globalThis.gapi.load = (_, { callback, onerror }) => {
+    attempts += 1;
+    if (attempts === 1) onerror();
+    else callback();
+  };
+
+  await assert.rejects(google.pickGoogleSpreadsheet(), /could not be loaded/);
+  await google.pickGoogleSpreadsheet();
+  await google.pickGoogleSpreadsheet();
+  assert.equal(attempts, 2);
+});
+
+test("saving settings keeps the selected spreadsheet", () => {
+  updateSavedSettings({ googleSpreadsheetId: "sheet" });
+  loadSettings();
+  assert.equal(element("cooldown_seconds").value, 5);
+
+  element("event_name").value = "Party";
+  element("cooldown_seconds").value = "0";
+  saveSettings();
+
+  const settings = getSavedSettings();
+  assert.equal(settings.key, KEY);
+  assert.equal(settings.eventName, "Party");
+  assert.equal(settings.cooldownSeconds, 0);
+  assert.equal(settings.googleSpreadsheetId, "sheet");
+});
+
+test("clearing settings resets the form", () => {
+  updateSavedSettings({ darkMode: true, storageType: "google" });
+  loadSettings();
+  clearSettings();
+
+  assert.deepEqual(getSavedSettings(), {});
+  assert.equal(element("shared_key").value, "");
+  assert.equal(element("darkMode").checked, false);
+  assert.equal(selectedStorageType, "local");
+});
+
+test("exported CSV escapes quotes", async (t) => {
+  let blob;
+  t.mock.method(URL, "createObjectURL", (value) => {
+    blob = value;
+    return "blob:test";
+  });
+  document.body = { appendChild() {} };
+  t.mock.method(document, "createElement", () => ({ click() {}, remove() {} }));
+  addToHistory({ token, e: 'The "Party"', f: "Ada", scannedAt: "now" });
+  exportHistory();
+
+  assert.equal(
+    await blob.text(),
+    '"event","full_name","scanned_at"\r\n"The ""Party""","Ada","now"'
+  );
+});

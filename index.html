@@ -12,18 +12,23 @@
   <script src="google-config.js"></script>
   <script async defer src="https://accounts.google.com/gsi/client"></script>
   <script async defer src="https://apis.google.com/js/api.js"></script>
-  <script src="library-loader.js"></script>
+  <!-- Runs before the libraries so the page stays usable while they load. -->
+  <script type="module" src="js/main.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js" integrity="sha384-Dr98ddmUw2QkdCarNQ+OL7xLty7cSxgR0T7v1tq4UErS/qLV0132sBYTolRAFuOV" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/qartjs@1.1.1/dist/qart.js" integrity="sha384-CVBzC7A6kzcZe6o4WcHiqd5ZpPEFgrtu276kBpi4UWGXnFtqrIqnS7/eNciG/lU9" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/crypto-js@4.2.0/crypto-js.js" integrity="sha384-57VRFGvLpSky5EqUImBJSOkJI+6xYMONZqn8Zh70E+1DyMPpN1vQkaJaN4YqRmln" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx" crossorigin="anonymous"></script>
 </head>
 <body>
   <nav aria-label="Primary navigation">
-    <button type="button" data-tab="tab1" aria-label="Home" aria-current="page" title="Home"><i class="fa-solid fa-house" aria-hidden="true"></i></button>
-    <button type="button" data-tab="tab2" aria-label="Settings" title="Settings"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
-    <button type="button" data-tab="tab3" aria-label="Generate invitation" title="Generate invitation"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button>
-    <button type="button" data-tab="tab4" aria-label="Validate ticket" title="Validate ticket"><i class="fa-solid fa-qrcode" aria-hidden="true"></i></button>
-    <button type="button" data-tab="tab5" aria-label="History" title="History"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></button>
+    <button type="button" data-tab="homeTab" aria-label="Home" aria-current="page" title="Home"><i class="fa-solid fa-house" aria-hidden="true"></i></button>
+    <button type="button" data-tab="settingsTab" aria-label="Settings" title="Settings"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
+    <button type="button" data-tab="generateTab" aria-label="Generate invitation" title="Generate invitation"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button>
+    <button type="button" data-tab="validateTab" aria-label="Validate ticket" title="Validate ticket"><i class="fa-solid fa-qrcode" aria-hidden="true"></i></button>
+    <button type="button" data-tab="historyTab" aria-label="History" title="History"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></button>
   </nav>
 
-  <section id="tab1" class="tab-content active">
+  <section id="homeTab" class="tab-content active">
     <header id="appIntroduction">
       <h1>TicketToken</h1>
       <p>
@@ -34,7 +39,7 @@
     </header>
   </section>
 
-  <section id="tab2" class="tab-content">
+  <section id="settingsTab" class="tab-content">
     <label class="field">
       <span>Key</span>
       <input type="text" id="shared_key">
@@ -100,7 +105,7 @@
     </div>
   </section>
 
-  <section id="tab3" class="tab-content">
+  <section id="generateTab" class="tab-content">
     <label class="field">
       <span>Full name</span>
       <input type="text" id="fullname">
@@ -108,22 +113,20 @@
     <button type="button" id="generateBtn">Generate invitation</button>
   </section>
 
-  <section id="tab4" class="tab-content">
+  <section id="validateTab" class="tab-content">
     <div id="reader">
       <video id="qrVideo" playsinline></video>
     </div>
     <div id="result"></div>
   </section>
 
-  <section id="tab5" class="tab-content">
+  <section id="historyTab" class="tab-content">
     <div id="historyList"></div>
     <div id="historyActions">
       <button type="button" id="exportHistoryBtn">Export CSV</button>
       <button type="button" id="clearHistoryBtn">Clear history</button>
     </div>
   </section>
-
-  <script src="script.js"></script>
 
 </body>
 </html>
