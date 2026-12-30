@@ -252,6 +252,31 @@ nav button:focus-visible {
   fill: var(--ticket-paper);
 }
 
+/* Centered between the navigation and the opposite screen edge */
+#homeTab.active {
+  align-content: center;
+  gap: 36px;
+  min-height: calc(100svh - var(--nav-height));
+}
+
+#homeText {
+  display: grid;
+  gap: 10px;
+  max-width: 44ch;
+  margin: 0 auto;
+  color: var(--muted);
+  text-align: center;
+  text-wrap: balance;
+}
+
+#homeText p:first-child {
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+  color: var(--text);
+}
+
 #homeActions {
   display: flex;
   flex-wrap: wrap;
@@ -836,6 +861,11 @@ nav button:focus-visible {
 
   .tab-content {
     padding-top: 48px;
+  }
+
+  #homeTab.active {
+    min-height: calc(100svh - 62px);
+    padding-top: 24px;
   }
 }
 
