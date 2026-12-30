@@ -194,90 +194,199 @@ nav button:focus-visible {
   border-radius: 14px;
 }
 
-/* Tickets: two parts with round notches where they meet */
+/* Tickets */
 
-.ticket {
-  --ticket: var(--accent);
-  --ticket-text: var(--on-accent);
-  color: var(--ticket-text);
+.ticket,
+#homeTicket {
+  --ticket-dark: #1c3c87;
+  --ticket-paper: #c0dcf8;
+  --ticket-line: #6c88d6;
+  --ticket-ink: #1c2f4a;
+  --slab: "Rockwell Condensed", Rockwell, "Roboto Slab", "Noto Serif", Georgia, serif;
+  --narrow: "Arial Narrow", "Roboto Condensed", sans-serif-condensed, "Liberation Sans Narrow", Arial, sans-serif;
 }
 
-.ticket-main,
-.ticket-stub {
-  padding: 24px;
-  background:
-    radial-gradient(circle at 0 var(--notch-y), transparent var(--notch), var(--ticket) calc(var(--notch) + .5px)) left / 51% 100% no-repeat,
-    radial-gradient(circle at 100% var(--notch-y), transparent var(--notch), var(--ticket) calc(var(--notch) + .5px)) right / 51% 100% no-repeat;
+#homeTicket {
+  display: block;
+  width: 100%;
 }
 
-.ticket-main {
-  --notch-y: 100%;
-  border-radius: 16px 16px 0 0;
+#homeTicket .paper {
+  fill: var(--ticket-paper);
 }
 
-.ticket-stub {
-  --notch-y: 0;
-  position: relative;
-  /* Overlap hides the seam at fractional pixel positions. */
-  margin-top: -1px;
-  border-radius: 0 0 16px 16px;
+#homeTicket .stub {
+  fill: var(--ticket-dark);
 }
 
-.ticket-stub::before {
-  content: "";
-  position: absolute;
-  inset: 0 calc(var(--notch) + 8px) auto;
-  border-top: 2px dashed color-mix(in srgb, var(--ticket-text) 55%, transparent);
+#homeTicket .line,
+#homeTicket .rule {
+  fill: none;
+  stroke: var(--ticket-line);
+  stroke-width: 2;
 }
 
-/* Home */
-
-#appIntroduction {
-  --ticket: #2340d9;
-  --ticket-text: #ffffff;
+#homeTicket .rule {
+  stroke: var(--ticket-ink);
 }
 
-#appIntroduction .ticket-main {
-  display: grid;
-  gap: 16px;
-  padding: 72px 24px 32px;
+#homeTicket .bars,
+#homeTicket text {
+  fill: var(--ticket-ink);
 }
 
-#appIntroduction h1 {
-  font-size: clamp(2.6rem, 13vw, 4.5rem);
-  font-weight: 850;
-  line-height: 1;
-  letter-spacing: -.045em;
+#homeTicket text {
+  font-weight: 700;
+  letter-spacing: 0;
 }
 
-#appIntroduction p {
-  max-width: 46ch;
+#homeTicket .slab {
+  font-family: var(--slab);
 }
 
-#appIntroduction .ticket-stub {
+#homeTicket .narrow {
+  font-family: var(--narrow);
+}
+
+#homeTicket .light {
+  fill: var(--ticket-paper);
+}
+
+#homeActions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
 }
 
-#appIntroduction button {
+#homeActions button {
   flex: 1 1 180px;
-  color: var(--ticket-text);
-  background: transparent;
-  border-color: color-mix(in srgb, var(--ticket-text) 55%, transparent);
 }
 
-#appIntroduction button:first-child {
-  color: #1a31ad;
-  background: #ffffff;
+.ticket {
+  --hole: var(--page);
+  position: relative;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  min-height: 176px;
+  color: var(--ticket-ink);
+  background: var(--ticket-paper);
 }
 
-#appIntroduction button:hover {
-  border-color: #ffffff;
+/* Punched side edges and corners, painted in the page color */
+.ticket::before,
+.ticket::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
 }
 
-#appIntroduction button:focus-visible {
-  outline-color: #ffffff;
+.ticket::before {
+  inset: 18px 0;
+  background:
+    radial-gradient(circle at 0 50%, var(--hole) 4.5px, transparent 5px) left / 5px 15px repeat-y,
+    radial-gradient(circle at 100% 50%, var(--hole) 4.5px, transparent 5px) right / 5px 15px repeat-y;
+  background-repeat: no-repeat round;
+}
+
+.ticket::after {
+  --cut: var(--hole) 17.5px, transparent 18px;
+  background:
+    radial-gradient(circle at 0 0, var(--cut)) 0 0,
+    radial-gradient(circle at 100% 0, var(--cut)) 100% 0,
+    radial-gradient(circle at 0 100%, var(--cut)) 0 100%,
+    radial-gradient(circle at 100% 100%, var(--cut)) 100% 100%;
+  background-size: 18px 18px;
+  background-repeat: no-repeat;
+}
+
+.ticket-stub {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding-left: 8px;
+  color: var(--ticket-paper);
+  background: var(--ticket-dark);
+}
+
+.ticket-stub::before,
+#resultNumber {
+  font-family: var(--narrow);
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.ticket-stub::before {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+/* Torn edge between the stub and the ticket */
+.ticket-stub::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 4px;
+  background: radial-gradient(circle at 100% 50%, var(--ticket-paper) 3.5px, transparent 4px) 0 0 / 4px 10px;
+  background-repeat: no-repeat round;
+}
+
+.ticket-body {
+  align-self: center;
+  padding: 26px 28px 26px 16px;
+}
+
+#resultNumber {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 13px 13px 13px -14px;
+  padding: 0 6px;
+  font-size: 1.15rem;
+  line-height: 1;
+  border-right: 1.5px solid var(--ticket-line);
+}
+
+#resultNumber::before {
+  content: "";
+  width: 22px;
+  height: 116px;
+  background: repeating-linear-gradient(
+    var(--ticket-ink) 0 3px, transparent 0 4px,
+    var(--ticket-ink) 0 5px, transparent 0 8px,
+    var(--ticket-ink) 0 10px, transparent 0 11px,
+    var(--ticket-ink) 0 15px, transparent 0 17px,
+    var(--ticket-ink) 0 18px, transparent 0 20px
+  );
+}
+
+#resultNumber:empty {
+  display: none;
+}
+
+/* Thin inner frame with concave corners */
+.ticket-frame {
+  --arc: transparent 11px, var(--ticket-line) 11.5px 12.5px, transparent 13px;
+  --line: linear-gradient(var(--ticket-line), var(--ticket-line));
+  position: absolute;
+  inset: 13px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 0 0, var(--arc)) 0 0 / 13px 13px,
+    radial-gradient(circle at 100% 0, var(--arc)) 100% 0 / 13px 13px,
+    radial-gradient(circle at 0 100%, var(--arc)) 0 100% / 13px 13px,
+    radial-gradient(circle at 100% 100%, var(--arc)) 100% 100% / 13px 13px,
+    var(--line) 50% 0 / calc(100% - 24px) 1.5px,
+    var(--line) 50% 100% / calc(100% - 24px) 1.5px,
+    var(--line) 0 50% / 1.5px calc(100% - 24px),
+    var(--line) 100% 50% / 1.5px calc(100% - 24px);
+  background-repeat: no-repeat;
 }
 
 /* Forms */
@@ -548,44 +657,69 @@ nav button:focus-visible {
 }
 
 #result {
-  --ticket-text: #ffffff;
   overflow-wrap: anywhere;
 }
 
-#result .ticket-main,
-#result .ticket-stub {
-  padding: 16px 24px;
+#result:not(.ticket) > * {
+  display: none;
 }
 
 #result.success {
-  --ticket: #10713f;
+  --ticket-dark: #0f5a37;
+  --ticket-paper: #bdeccd;
+  --ticket-line: #4fa679;
+  --ticket-ink: #0c3421;
 }
 
 #result.duplicate,
 #result.warning {
-  --ticket: #ffc53d;
-  --ticket-text: #2b1d00;
+  --ticket-dark: #7a4b00;
+  --ticket-paper: #ffd978;
+  --ticket-line: #bd8a1f;
+  --ticket-ink: #3a2500;
 }
 
 #result.invalid {
-  --ticket: #b3261e;
+  --ticket-dark: #931b15;
+  --ticket-paper: #fbc4be;
+  --ticket-line: #d06a62;
+  --ticket-ink: #4d0d09;
 }
 
+.success .ticket-stub::before {
+  content: "Admit one";
+}
+
+.duplicate .ticket-stub::before {
+  content: "Used";
+}
+
+.warning .ticket-stub::before {
+  content: "Check";
+}
+
+.invalid .ticket-stub::before {
+  content: "No entry";
+}
+
+/* System fonts have no condensed slab serif, so a wider box is squeezed. */
 #resultTitle {
-  font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -.02em;
-}
-
-#resultTitle:empty,
-#resultTitle:empty + .ticket-stub {
-  display: none;
+  width: calc(100% / .7);
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  font-family: var(--slab);
+  font-size: 2.3rem;
+  font-weight: 700;
+  line-height: 1.05;
+  border-bottom: 1.5px solid;
+  transform: scaleX(.7);
+  transform-origin: 0 0;
 }
 
 #resultName {
   font-size: 1.25rem;
   font-weight: 700;
+  line-height: 1.3;
 }
 
 #resultDetails {
@@ -661,6 +795,12 @@ nav button:focus-visible {
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 359px) {
+  #resultNumber {
+    display: none;
+  }
+}
+
 @media (min-width: 720px) {
   :root {
     --nav-height: 0px;
@@ -696,14 +836,6 @@ nav button:focus-visible {
 
   .tab-content {
     padding-top: 48px;
-  }
-
-  #appIntroduction .ticket-main {
-    padding: 96px 40px 40px;
-  }
-
-  #appIntroduction .ticket-stub {
-    padding: 28px 40px;
   }
 }
 

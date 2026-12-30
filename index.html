@@ -31,19 +31,32 @@
   </nav>
 
   <section id="homeTab" class="tab-content active">
-    <div id="appIntroduction" class="ticket">
-      <header class="ticket-main">
-        <h1>TicketToken</h1>
-        <p>
-          Create signed invitation QR codes, validate them with your device
-          camera, and optionally record successful validations in a Google Sheets
-          file that you select.
-        </p>
-      </header>
-      <div class="ticket-stub">
-        <button type="button" data-tab="validateTab">Scan invitations</button>
-        <button type="button" data-tab="generateTab">Create invitation</button>
-      </div>
+    <h1>
+      <svg id="homeTicket" viewBox="0 0 600 280" role="img" aria-label="TicketToken">
+        <clipPath id="ticketOutline">
+          <path d="M27 0H573a27 27 0 0 0 27 27v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a7 7 0 0 0 0 14v10a27 27 0 0 0-27 27H27a27 27 0 0 0-27-27v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a7 7 0 0 0 0-14v-10a27 27 0 0 0 27-27z" />
+        </clipPath>
+        <g clip-path="url(#ticketOutline)">
+          <path class="paper" d="M0 0H600V280H0z" />
+          <path class="stub" d="M0 0H148q9 7 0 14t0 14q9 7 0 14t0 14q9 7 0 14t0 14q9 7 0 14t0 14q9 7 0 14t0 14q9 7 0 14t0 14q9 7 0 14t0 14q9 7 0 14t0 14q9 7 0 14t0 14q9 7 0 14t0 14H0z" />
+        </g>
+        <path class="line" d="M46 24H554a22 22 0 0 0 22 22V234a22 22 0 0 0-22 22H46a22 22 0 0 0-22-22V46a22 22 0 0 0 22-22zM456 24V256M510 24V256" />
+        <path class="rule" d="M240 45H364M214 58H390M168 71H436M168 209H436M214 222H390M240 235H364" />
+        <text class="slab" x="168" y="133" font-size="76" textLength="268" lengthAdjust="spacingAndGlyphs">TICKET</text>
+        <text class="slab" x="168" y="199" font-size="76" textLength="268" lengthAdjust="spacingAndGlyphs">TOKEN</text>
+        <text class="narrow light" transform="translate(107 236) rotate(-90)" font-size="58" textLength="192" lengthAdjust="spacingAndGlyphs">ADMIT ONE</text>
+        <text class="narrow" transform="translate(498 236) rotate(-90)" font-size="42" textLength="192" lengthAdjust="spacingAndGlyphs">INVITATION</text>
+        <path class="bars" d="M522 50h38v3h-38zM522 55.2h38v1h-38zM522 58.4h38v2h-38zM522 62.6h38v5h-38zM522 69.8h38v1h-38zM522 73.0h38v1h-38zM522 76.2h38v4h-38zM522 82.4h38v2h-38zM522 86.6h38v1h-38zM522 89.8h38v3h-38zM522 95.0h38v1h-38zM522 98.2h38v5h-38zM522 105.4h38v2h-38zM522 109.6h38v1h-38zM522 112.8h38v2h-38zM522 117.0h38v4h-38zM522 123.2h38v1h-38zM522 126.4h38v3h-38zM522 131.6h38v1h-38zM522 134.8h38v2h-38zM522 139.0h38v5h-38zM522 146.2h38v1h-38zM522 149.4h38v2h-38zM522 153.6h38v1h-38zM522 156.8h38v4h-38zM522 163.0h38v3h-38zM522 168.2h38v1h-38zM522 171.4h38v2h-38zM522 175.6h38v1h-38zM522 178.8h38v5h-38zM522 186.0h38v2h-38zM522 190.2h38v1h-38zM522 193.4h38v3h-38zM522 198.6h38v1h-38zM522 201.8h38v4h-38zM522 208.0h38v2h-38zM522 212.2h38v1h-38zM522 215.4h38v2h-38zM522 219.6h38v3h-38zM522 224.8h38v1h-38z" />
+      </svg>
+    </h1>
+    <p>
+      Create signed invitation QR codes, validate them with your device camera,
+      and optionally record successful validations in a Google Sheets file that
+      you select.
+    </p>
+    <div id="homeActions">
+      <button type="button" class="primary" data-tab="validateTab">Scan invitations</button>
+      <button type="button" data-tab="generateTab">Create invitation</button>
     </div>
   </section>
 
@@ -72,12 +85,15 @@
       </div>
     </div>
     <button type="button" id="reconnectGoogleBtn" hidden>Reconnect Google</button>
-    <div id="result" class="ticket" role="status">
-      <p id="resultTitle" class="ticket-main"></p>
-      <div class="ticket-stub">
+    <div id="result" role="status">
+      <div class="ticket-stub" aria-hidden="true"></div>
+      <div class="ticket-body">
+        <p id="resultTitle"></p>
         <p id="resultName"></p>
         <p id="resultDetails"></p>
       </div>
+      <p id="resultNumber" aria-hidden="true"></p>
+      <div class="ticket-frame" aria-hidden="true"></div>
     </div>
   </section>
 
