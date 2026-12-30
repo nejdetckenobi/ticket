@@ -36,6 +36,8 @@ Copy `google-config.example.js` to `google-config.js` and fill in the local
 values. Because `google-config.js` is ignored by Git, those values remain only
 on the local machine.
 
+Run the tests with `node --test` (no dependencies required).
+
 These values identify a browser application and are not server-side secrets.
 Their origin and API restrictions are still required to prevent unauthorized
 use. Google OAuth access tokens are kept in memory only and are never written

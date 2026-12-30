@@ -231,7 +231,13 @@ function createStandardQrCanvas(value) {
 }
 
 async function generateInvitation() {
-  await libraryPromise;
+  try {
+    await libraryPromise;
+  } catch (error) {
+    alert(`QR generation failed: ${error.message}`);
+    return;
+  }
+
   const settings = getSavedSettings();
   const key = settings.key;
   const eventName = settings.eventName;
@@ -387,6 +393,10 @@ async function loadGooglePicker() {
           reject(new Error("Google Picker could not be loaded."));
         }
       });
+    }).catch((error) => {
+      // Let the next attempt load the picker again.
+      googlePickerPromise = null;
+      throw error;
     });
   }
 
@@ -484,7 +494,9 @@ async function selectGoogleSpreadsheet() {
     ).checked = true;
     updateGoogleStorageUi();
   } catch (error) {
-    if (error?.name !== "AbortError") {
+    if (error?.name === "AbortError") {
+      updateGoogleStorageUi();
+    } else {
       status.className = "error";
       status.textContent = error.message;
     }
@@ -716,7 +728,13 @@ async function handleQrResult(decodedText) {
       Number(getSavedSettings().cooldownSeconds) || 0;
     validationCooldownUntil =
       Date.now() + Math.max(0, cooldownSeconds) * 1000;
-    saveHistory({ ...payload, token: decodedText, scannedAt });
+
+    const saveErrors = [];
+    try {
+      saveHistory({ ...payload, token: decodedText, scannedAt });
+    } catch (error) {
+      saveErrors.push(`could not save history: ${error.message}`);
+    }
 
     if (settings.storageType === "google") {
       try {
@@ -726,11 +744,15 @@ async function handleQrResult(decodedText) {
           token: decodedText
         }, googleSheetContext);
       } catch (error) {
-        showValidationResult(
-          `${successMessage}\nValidated, but could not save to Google: ${error.message}`,
-          "warning"
-        );
+        saveErrors.push(`could not save to Google: ${error.message}`);
       }
+    }
+
+    if (saveErrors.length > 0) {
+      showValidationResult(
+        `${successMessage}\nValidated, but ${saveErrors.join("\nand ")}`,
+        "warning"
+      );
     }
   } catch {
     showValidationResult("Invalid invitation", "invalid");
@@ -1059,6 +1081,7 @@ const scanContext = scanCanvas.getContext("2d", {
 });
 
 let cameraStream = null;
+let cameraRequestId = 0;
 let scanning = false;
 let lastVisibleQr = null;
 let resultClearTimer = null;
@@ -1082,6 +1105,7 @@ function decodeCanvas(canvas, context) {
 }
 
 function stopCamera() {
+  cameraRequestId += 1;
   scanning = false;
   lastVisibleQr = null;
 
@@ -1133,27 +1157,39 @@ function scanVideo() {
 }
 
 async function startCamera() {
+  stopCamera();
+  const requestId = cameraRequestId;
+
   try {
     await libraryPromise;
+    if (requestId !== cameraRequestId) return;
+
     if (typeof jsQR !== "function") {
       throw new Error("QR decoder could not be loaded.");
     }
 
-    stopCamera();
-
-    cameraStream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: { ideal: "environment" }
       },
       audio: false
     });
 
+    if (requestId !== cameraRequestId) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+
+    cameraStream = stream;
     video.srcObject = cameraStream;
     await video.play();
+    if (requestId !== cameraRequestId) return;
 
     scanning = true;
     requestAnimationFrame(scanVideo);
   } catch (error) {
+    if (requestId !== cameraRequestId) return;
+
     let message = "Camera could not be started.";
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
