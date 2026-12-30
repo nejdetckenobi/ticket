@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eceff5">
   <title>TicketToken</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" referrerpolicy="no-referrer">
   <script src="theme-loader.js"></script>
@@ -19,115 +21,155 @@
   <script defer src="https://cdn.jsdelivr.net/npm/crypto-js@4.2.0/crypto-js.js" integrity="sha384-57VRFGvLpSky5EqUImBJSOkJI+6xYMONZqn8Zh70E+1DyMPpN1vQkaJaN4YqRmln" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx" crossorigin="anonymous"></script>
 </head>
-<body>
+<body class="app">
   <nav aria-label="Primary navigation">
-    <button type="button" data-tab="homeTab" aria-label="Home" aria-current="page" title="Home"><i class="fa-solid fa-house" aria-hidden="true"></i></button>
-    <button type="button" data-tab="settingsTab" aria-label="Settings" title="Settings"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
-    <button type="button" data-tab="generateTab" aria-label="Generate invitation" title="Generate invitation"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button>
-    <button type="button" data-tab="validateTab" aria-label="Validate ticket" title="Validate ticket"><i class="fa-solid fa-qrcode" aria-hidden="true"></i></button>
-    <button type="button" data-tab="historyTab" aria-label="History" title="History"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></button>
+    <button type="button" data-tab="homeTab" aria-current="page"><i class="fa-solid fa-house" aria-hidden="true"></i>Home</button>
+    <button type="button" data-tab="generateTab"><i class="fa-solid fa-ticket" aria-hidden="true"></i>Create</button>
+    <button type="button" data-tab="validateTab"><i class="fa-solid fa-qrcode" aria-hidden="true"></i>Scan</button>
+    <button type="button" data-tab="historyTab"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>History</button>
+    <button type="button" data-tab="settingsTab"><i class="fa-solid fa-gear" aria-hidden="true"></i>Settings</button>
   </nav>
 
   <section id="homeTab" class="tab-content active">
-    <header id="appIntroduction">
-      <h1>TicketToken</h1>
-      <p>
-        Create signed invitation QR codes, validate them with your device
-        camera, and optionally record successful validations in a Google Sheets
-        file that you select.
-      </p>
-    </header>
+    <div id="appIntroduction" class="ticket">
+      <header class="ticket-main">
+        <h1>TicketToken</h1>
+        <p>
+          Create signed invitation QR codes, validate them with your device
+          camera, and optionally record successful validations in a Google Sheets
+          file that you select.
+        </p>
+      </header>
+      <div class="ticket-stub">
+        <button type="button" data-tab="validateTab">Scan invitations</button>
+        <button type="button" data-tab="generateTab">Create invitation</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="generateTab" class="tab-content">
+    <h2>Create</h2>
+    <p class="lead">Each invitation gets its own signed QR code.</p>
+    <div class="card">
+      <label class="field">
+        <span>Full name</span>
+        <input type="text" id="fullname" autocomplete="off">
+      </label>
+      <button type="button" id="generateBtn" class="primary">Create invitation</button>
+    </div>
+  </section>
+
+  <section id="validateTab" class="tab-content">
+    <h2>Scan</h2>
+    <p class="lead">Point the camera at an invitation.</p>
+    <div id="reader">
+      <video id="qrVideo" playsinline></video>
+    </div>
+    <button type="button" id="reconnectGoogleBtn" hidden>Reconnect Google</button>
+    <div id="result" class="ticket" role="status">
+      <p id="resultTitle" class="ticket-main"></p>
+      <div class="ticket-stub">
+        <p id="resultName"></p>
+        <p id="resultDetails"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="historyTab" class="tab-content">
+    <h2>History</h2>
+    <div id="historyActions">
+      <button type="button" id="exportHistoryBtn">Export CSV</button>
+      <button type="button" id="clearHistoryBtn" class="danger">Clear history</button>
+    </div>
+    <div id="historyList"></div>
   </section>
 
   <section id="settingsTab" class="tab-content">
-    <label class="field">
-      <span>Key</span>
-      <input type="text" id="shared_key">
-    </label>
-    <label class="field">
-      <span>Event name</span>
-      <input type="text" id="event_name">
-    </label>
-    <label class="field file-picker" for="logoFile">
-      <span>QR artwork (PNG, JPEG or WebP; resized to 177×177)</span>
-      <span class="file-picker-action" aria-hidden="true">
-        <i class="fa-solid fa-cloud-arrow-up"></i>
+    <h2>Settings</h2>
+
+    <div class="card">
+      <h3>Event</h3>
+      <label class="field">
+        <span>Event name</span>
+        <input type="text" id="event_name">
+      </label>
+      <label class="field">
+        <span>Key</span>
+        <input type="text" id="shared_key" autocomplete="off">
+      </label>
+    </div>
+
+    <div class="card">
+      <h3>QR artwork</h3>
+      <div id="logoPreviewContainer" hidden>
+        <img id="logoPreview" alt="Selected QR artwork preview">
+        <button type="button" id="removeLogoBtn" class="danger">Remove artwork</button>
+      </div>
+      <label class="file-picker">
+        <i class="fa-solid fa-image" aria-hidden="true"></i>
         <span>Choose artwork</span>
-      </span>
-      <input
-        type="file"
-        id="logoFile"
-        accept="image/png,image/jpeg,image/webp"
-      >
-    </label>
-    <div id="logoPreviewContainer" hidden>
-      <img id="logoPreview" alt="Selected QR artwork preview">
-      <button type="button" id="removeLogoBtn">Remove artwork</button>
-    </div>
-    <label class="field">
-      <span>Validation cooldown (seconds)</span>
-      <input type="number" id="cooldown_seconds" min="0" step="1">
-    </label>
-    <fieldset id="storageSetting">
-      <legend>Storage</legend>
-      <label>
-        <input type="radio" name="storageType" value="local" checked>
-        Local
+        <small>PNG, JPEG or WebP. Resized to 177×177.</small>
+        <input
+          type="file"
+          id="logoFile"
+          accept="image/png,image/jpeg,image/webp"
+        >
       </label>
-      <label>
-        <input type="radio" name="storageType" value="google">
-        Google
-      </label>
-    </fieldset>
-    <div id="googleStorageSettings" hidden>
-      <button type="button" id="selectGoogleSpreadsheetBtn">
-        Connect Google / Select spreadsheet
-      </button>
-      <div id="googleSpreadsheetStatus" role="status"></div>
     </div>
-    <div id="settingsNotice" role="status"></div>
-    <label id="duplicateSetting">
-      <input type="checkbox" id="preventDuplicates">
-      Prevent duplicate validation
-    </label>
-    <label id="darkModeSetting">
-      <input type="checkbox" id="darkMode">
-      Dark mode
-    </label>
+
+    <div class="card">
+      <h3>Scanning</h3>
+      <label class="field">
+        <span>Wait between scans (seconds)</span>
+        <input type="number" id="cooldown_seconds" min="0" step="1" inputmode="numeric">
+      </label>
+      <label class="switch">
+        Prevent duplicate validation
+        <input type="checkbox" id="preventDuplicates">
+      </label>
+    </div>
+
+    <div class="card">
+      <fieldset id="storageSetting">
+        <legend>Storage</legend>
+        <div class="segmented">
+          <label>
+            <input type="radio" name="storageType" value="local" checked>
+            <span>This device</span>
+          </label>
+          <label>
+            <input type="radio" name="storageType" value="google">
+            <span>Google Sheets</span>
+          </label>
+        </div>
+      </fieldset>
+      <div id="googleStorageSettings" hidden>
+        <div id="googleSpreadsheetStatus" role="status"></div>
+        <button type="button" id="selectGoogleSpreadsheetBtn">
+          Connect and choose spreadsheet
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Appearance</h3>
+      <label class="switch">
+        Dark mode
+        <input type="checkbox" id="darkMode">
+      </label>
+    </div>
+
+    <div id="settingsActions">
+      <div id="settingsNotice" role="status"></div>
+      <button type="button" id="clearSettingsBtn" class="danger">Clear settings</button>
+      <button type="button" id="saveSettingsBtn" class="primary">Save settings</button>
+    </div>
+
     <p id="legalLinks">
       <a href="privacy.html">Privacy Policy</a>
       ·
       <a href="terms.html">Terms of Service</a>
     </p>
-    <div id="settingsActions">
-      <button type="button" id="saveSettingsBtn" aria-label="Save settings" title="Save settings"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i></button>
-      <button type="button" id="clearSettingsBtn" aria-label="Clear settings" title="Clear settings"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
-    </div>
   </section>
-
-  <section id="generateTab" class="tab-content">
-    <label class="field">
-      <span>Full name</span>
-      <input type="text" id="fullname">
-    </label>
-    <button type="button" id="generateBtn">Generate invitation</button>
-  </section>
-
-  <section id="validateTab" class="tab-content">
-    <div id="reader">
-      <video id="qrVideo" playsinline></video>
-    </div>
-    <button type="button" id="reconnectGoogleBtn" hidden>Reconnect Google</button>
-    <div id="result" role="status"></div>
-  </section>
-
-  <section id="historyTab" class="tab-content">
-    <div id="historyList"></div>
-    <div id="historyActions">
-      <button type="button" id="exportHistoryBtn">Export CSV</button>
-      <button type="button" id="clearHistoryBtn">Clear history</button>
-    </div>
-  </section>
-
 </body>
 </html>

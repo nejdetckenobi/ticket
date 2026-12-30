@@ -21,16 +21,25 @@ export function isCoolingDown() {
   return Date.now() < cooldownUntil;
 }
 
-export function showValidationResult(message, type) {
-  const result = document.getElementById("result");
-  result.textContent = message;
-  result.className = type;
+function renderResult(type, title, name, details) {
+  document.getElementById("result").className = `ticket ${type}`;
+  document.getElementById("resultTitle").textContent = title;
+  document.getElementById("resultName").textContent = name;
+  document.getElementById("resultDetails").textContent = details;
+}
+
+export function showValidationResult(
+  type,
+  title,
+  { name = "", details = "" } = {}
+) {
+  renderResult(type, title, name, details);
 
   clearTimeout(resultClearTimer);
-  resultClearTimer = setTimeout(() => {
-    result.textContent = "";
-    result.className = "";
-  }, RESULT_VISIBLE_MS);
+  resultClearTimer = setTimeout(
+    () => renderResult("", "", "", ""),
+    RESULT_VISIBLE_MS
+  );
 }
 
 function needsReconnect() {
@@ -69,7 +78,9 @@ export async function reconnectGoogle() {
   try {
     await connectGoogle();
   } catch (error) {
-    showValidationResult(error.message, "warning");
+    showValidationResult("warning", "Google not connected", {
+      details: error.message
+    });
   } finally {
     button.disabled = false;
     updateReconnectButton();
@@ -93,7 +104,7 @@ async function saveValidation(record, settings, sheet) {
   try {
     addToHistory(record);
   } catch (error) {
-    errors.push(`could not save history: ${error.message}`);
+    errors.push(`Could not save history: ${error.message}`);
   }
 
   if (settings.storageType === "google") {
@@ -103,7 +114,7 @@ async function saveValidation(record, settings, sheet) {
         record
       );
     } catch (error) {
-      errors.push(`could not save to Google: ${error.message}`);
+      errors.push(`Could not save to Google: ${error.message}`);
     }
   }
 
@@ -114,25 +125,30 @@ export async function handleQrResult(token) {
   const settings = getSavedSettings();
 
   if (!settings.key) {
-    showValidationResult("Enter a key.", "invalid");
+    showValidationResult("invalid", "Key missing", {
+      details: "Enter the key in Settings."
+    });
     return;
   }
 
   const invitation = verifyInvitation(token, settings.key);
   if (!invitation) {
-    showValidationResult("Invalid invitation", "invalid");
+    showValidationResult("invalid", "Invalid invitation", {
+      details: "It was not signed with this key."
+    });
     return;
   }
 
   if (isForAnotherEvent(invitation, settings.eventName)) {
-    showValidationResult(
-      `Invitation is for another event: ${invitation.e}`,
-      "invalid"
-    );
+    showValidationResult("invalid", "Wrong event", {
+      name: invitation.f,
+      details: `Invitation is for another event: ${invitation.e}`
+    });
     return;
   }
 
   const record = { ...invitation, token };
+  const guest = { name: record.f, details: record.e };
   let sheet = null;
 
   if (settings.preventDuplicates) {
@@ -142,28 +158,27 @@ export async function handleQrResult(token) {
       }
 
       if (await isAlreadyScanned(record, sheet)) {
-        showValidationResult("Invitation already validated", "duplicate");
+        showValidationResult("duplicate", "Already validated", guest);
         return;
       }
     } catch (error) {
-      showValidationResult(
-        `Duplicate check failed: ${error.message}\nInvitation was not validated.`,
-        "warning"
-      );
+      showValidationResult("warning", "Not validated", {
+        name: record.f,
+        details: `Duplicate check failed: ${error.message}`
+      });
       return;
     }
   }
 
-  const successMessage = `Event: ${record.e}\nFullname: ${record.f}`;
   record.scannedAt = new Date().toISOString();
-  showValidationResult(successMessage, "success");
+  showValidationResult("success", "Valid", guest);
   cooldownUntil = Date.now() + (settings.cooldownSeconds || 0) * 1000;
 
   const errors = await saveValidation(record, settings, sheet);
   if (errors.length > 0) {
-    showValidationResult(
-      `${successMessage}\nValidated, but ${errors.join("\nand ")}`,
-      "warning"
-    );
+    showValidationResult("warning", "Valid, but not saved", {
+      name: record.f,
+      details: [record.e, ...errors].join("\n")
+    });
   }
 }

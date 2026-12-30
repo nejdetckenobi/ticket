@@ -113,6 +113,10 @@ beforeEach(() => {
   updateSavedSettings({ key: KEY });
 });
 
+function resultType() {
+  return element("result").className.replace("ticket ", "");
+}
+
 function failHistoryWrites() {
   localStorage.setItem = () => {
     throw new Error("quota exceeded");
@@ -234,7 +238,7 @@ test("leaving the tab while playback starts shows no error", async (t) => {
   await started;
 
   assert.equal(camera.track.stopped, true);
-  assert.equal(element("result").textContent, "");
+  assert.equal(element("resultDetails").textContent, "");
 });
 
 test("token is a signed header and payload", () => {
@@ -267,11 +271,10 @@ test("only intact tokens signed with the key are valid", () => {
 test("valid invitation is accepted and saved", async () => {
   await handleQrResult(token);
 
-  assert.equal(element("result").className, "success");
-  assert.equal(
-    element("result").textContent,
-    "Event: Party\nFullname: Ada Çelik"
-  );
+  assert.equal(resultType(), "success");
+  assert.equal(element("resultTitle").textContent, "Valid");
+  assert.equal(element("resultName").textContent, "Ada Çelik");
+  assert.equal(element("resultDetails").textContent, "Party");
   assert.equal(getHistory()[0].token, token);
   assert.ok(getHistory()[0].scannedAt);
 });
@@ -279,7 +282,7 @@ test("valid invitation is accepted and saved", async () => {
 test("invalid invitation is rejected", async () => {
   await handleQrResult(createInvitationToken("Party", "Ada", "other"));
 
-  assert.equal(element("result").className, "invalid");
+  assert.equal(resultType(), "invalid");
   assert.equal(getHistory().length, 0);
 });
 
@@ -290,7 +293,7 @@ test("local duplicates are rejected only when prevention is on", async () => {
 
   updateSavedSettings({ preventDuplicates: true });
   await handleQrResult(token);
-  assert.equal(element("result").className, "duplicate");
+  assert.equal(resultType(), "duplicate");
   assert.equal(getHistory().length, 2);
 });
 
@@ -299,39 +302,39 @@ test("guests with the same name are not duplicates", async () => {
   await handleQrResult(token);
   await handleQrResult(createInvitationToken("Party", "Ada Çelik", KEY));
 
-  assert.equal(element("result").className, "success");
+  assert.equal(resultType(), "success");
   assert.equal(getHistory().length, 2);
 });
 
 test("invitations created before IDs existed stay valid", async () => {
   await handleQrResult(tokenWithoutId);
-  assert.equal(element("result").className, "success");
+  assert.equal(resultType(), "success");
 });
 
 test("invitation for another event is rejected", async () => {
   updateSavedSettings({ eventName: "Concert" });
   await handleQrResult(token);
 
-  assert.equal(element("result").className, "invalid");
+  assert.equal(resultType(), "invalid");
   assert.equal(
-    element("result").textContent,
+    element("resultDetails").textContent,
     "Invitation is for another event: Party"
   );
   assert.equal(getHistory().length, 0);
 
   updateSavedSettings({ eventName: "Party " });
   await handleQrResult(token);
-  assert.equal(element("result").className, "success");
+  assert.equal(resultType(), "success");
 });
 
 test("history write failure keeps the invitation valid", async () => {
   failHistoryWrites();
   await handleQrResult(token);
 
-  assert.equal(element("result").className, "warning");
+  assert.equal(resultType(), "warning");
   assert.match(
-    element("result").textContent,
-    /Fullname: Ada Çelik\nValidated, but could not save history: quota exceeded/
+    element("resultDetails").textContent,
+    /^Party\nCould not save history: quota exceeded$/
   );
 });
 
@@ -364,7 +367,7 @@ test("first Google validation writes the header and the row", async () => {
     writes[1].row,
     ["Party", "Ada Çelik", getHistory()[0].scannedAt, token]
   );
-  assert.equal(element("result").className, "success");
+  assert.equal(resultType(), "success");
 });
 
 test("old sheets get the token header", async () => {
@@ -388,7 +391,7 @@ test("Google duplicates match by token, or by payload in old rows", async () => 
   for (const [row, scanned, expected] of cases) {
     await useGoogleStorage({ rows: [HEADER, row] });
     await handleQrResult(scanned);
-    assert.equal(element("result").className, expected);
+    assert.equal(resultType(), expected);
   }
 });
 
@@ -398,7 +401,7 @@ test("history write failure does not skip Google storage", async () => {
   await handleQrResult(token);
 
   assert.ok(requests.some(({ method }) => method === "POST"));
-  assert.equal(element("result").className, "warning");
+  assert.equal(resultType(), "warning");
 });
 
 test("failed Google duplicate check does not accept the invitation", async () => {
@@ -407,7 +410,7 @@ test("failed Google duplicate check does not accept the invitation", async () =>
   await handleQrResult(token);
 
   assert.match(
-    element("result").textContent,
+    element("resultDetails").textContent,
     /^Duplicate check failed: Google connection expired/
   );
   assert.equal(getHistory().length, 0);
@@ -460,7 +463,7 @@ test("blocked renewal is tried once and falls back to the button", async (t) => 
   await renewGoogleAccess();
   assert.deepEqual(prompts, ["none"]);
   assert.equal(button.hidden, false);
-  assert.equal(element("result").textContent, "");
+  assert.equal(element("resultDetails").textContent, "");
 
   succeeds = true;
   await reconnectGoogle();
@@ -491,7 +494,7 @@ test("failed reconnect keeps the button and shows the error", async () => {
 
   assert.equal(element("reconnectGoogleBtn").hidden, false);
   assert.equal(
-    element("result").textContent,
+    element("resultDetails").textContent,
     "Google authorization was cancelled."
   );
 });
