@@ -145,15 +145,8 @@ function createStandardQrCanvas(value) {
   return canvas;
 }
 
-export async function createQrBlob(value, logoDataUrl) {
-  const canvas = logoDataUrl
-    ? await createArtisticQrCanvas(value, logoDataUrl)
+export async function createQrCanvas(value, logoDataUrl) {
+  return logoDataUrl
+    ? createArtisticQrCanvas(value, logoDataUrl)
     : createStandardQrCanvas(value);
-
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob) resolve(blob);
-      else reject(new Error("QR image could not be created."));
-    }, "image/png");
-  });
 }

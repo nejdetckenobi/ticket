@@ -1,7 +1,8 @@
 import { downloadBlob } from "./download.js";
 import { waitForLibraries } from "./libraries.js";
-import { createQrBlob } from "./qr-image.js";
+import { createQrCanvas } from "./qr-image.js";
 import { getSavedSettings } from "./store.js";
+import { createTicketBlob } from "./ticket-image.js";
 import { createInvitationToken } from "./token.js";
 
 const FILENAME = "invitation.png";
@@ -19,7 +20,8 @@ export async function generateInvitation() {
     await waitForLibraries();
 
     const token = createInvitationToken(eventName, fullname, key);
-    const blob = await createQrBlob(token, logoDataUrl);
+    const qrCanvas = await createQrCanvas(token, logoDataUrl);
+    const blob = await createTicketBlob(qrCanvas, eventName, fullname);
     const files = [new File([blob], FILENAME, { type: "image/png" })];
 
     if (navigator.share && navigator.canShare?.({ files })) {
