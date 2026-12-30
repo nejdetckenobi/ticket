@@ -181,11 +181,6 @@ nav button:focus-visible {
   gap: 16px;
 }
 
-.lead {
-  margin-top: -10px;
-  color: var(--muted);
-}
-
 .card {
   display: grid;
   gap: 16px;
