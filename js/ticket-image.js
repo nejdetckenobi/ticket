@@ -7,7 +7,7 @@ const WIDTH = 280;
 const HEIGHT = 600;
 const QR = { x: 40, y: 352, size: 200, quietZone: 12 };
 const TEXT = { x: 140, width: 216 };
-const STUB_HEIGHT = 96;
+const STUB_HEIGHT = 120;
 const SQUEEZE = .75;
 
 // Wraps text and picks the largest font size that fits the box.
@@ -69,7 +69,7 @@ function getTicketStyle() {
 
 // Everything except the guest's name and the QR code.
 function drawTicket(context, eventName) {
-  const [dark, paper, line, ink, slab, narrow] = getTicketStyle();
+  const [dark, paper, line, ink, slab] = getTicketStyle();
   const outline = document.querySelector("#ticketOutline path");
 
   context.save();
@@ -91,19 +91,15 @@ function drawTicket(context, eventName) {
   ));
 
   context.fillStyle = paper;
-  drawText(context, "ADMIT ONE", {
-    ...TEXT, y: 58, font: narrow, size: 52, maxLines: 1
+  drawText(context, eventName, {
+    ...TEXT, y: 68, font: slab, size: 38, maxLines: 2
   });
 
   context.fillStyle = ink;
   drawRules(context, [
-    [118, 100], [128, 156], [138, TEXT.width],
-    [244, TEXT.width],
+    [146, 100], [156, 156], [166, TEXT.width],
     [306, TEXT.width], [316, 156], [326, 100]
   ]);
-  drawText(context, eventName, {
-    ...TEXT, y: 193, font: slab, size: 44, maxLines: 2
-  });
 
   const { x, y, size, quietZone } = QR;
   context.fillStyle = "#ffffff";
@@ -139,7 +135,7 @@ export function createTicketBlob(qrCanvas, eventName, fullname) {
   const [, , , ink, , narrow] = getTicketStyle();
   context.fillStyle = ink;
   drawText(context, fullname, {
-    ...TEXT, y: 276, font: narrow, size: 25, maxLines: 2
+    ...TEXT, y: 236, font: narrow, size: 50, maxLines: 2
   });
   context.drawImage(qrCanvas, QR.x, QR.y, QR.size, QR.size);
 

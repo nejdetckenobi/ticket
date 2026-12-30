@@ -6,7 +6,7 @@ import { createTicketBlob, renderNewTicket } from "./ticket-image.js";
 import { createInvitationToken } from "./token.js";
 
 const FILENAME = "invitation.png";
-const NAME_FONT_SIZES = { max: 25, min: 16 };
+const NAME_FONT_SIZES = { max: 44, min: 16 };
 
 export function renderNewInvitation() {
   renderNewTicket(getSavedSettings().eventName);

@@ -276,7 +276,6 @@ test("valid invitation is accepted and saved", async () => {
   assert.equal(element("resultTitle").textContent, "Valid");
   assert.equal(element("resultName").textContent, "Ada Çelik");
   assert.equal(element("resultDetails").textContent, "Party");
-  assert.match(element("resultNumber").textContent, /^[0-9a-f]{8}$/);
   assert.equal(getHistory()[0].token, token);
   assert.ok(getHistory()[0].scannedAt);
 });

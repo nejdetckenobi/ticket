@@ -226,7 +226,6 @@ nav button:focus-visible {
   stroke: var(--ticket-ink);
 }
 
-#homeTicket .bars,
 #homeTicket text {
   fill: var(--ticket-ink);
 }
@@ -240,11 +239,7 @@ nav button:focus-visible {
   font-family: var(--slab);
 }
 
-#homeTicket .narrow {
-  font-family: var(--narrow);
-}
-
-#homeTicket .light {
+#homeTicket .mark {
   fill: var(--ticket-paper);
 }
 
@@ -287,7 +282,7 @@ nav button:focus-visible {
   --hole: var(--page);
   position: relative;
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) auto;
+  grid-template-columns: 76px minmax(0, 1fr);
   min-height: 176px;
   color: var(--ticket-ink);
   background: var(--ticket-paper);
@@ -331,19 +326,8 @@ nav button:focus-visible {
   background: var(--ticket-dark);
 }
 
-.ticket-stub::before,
-#resultNumber {
-  font-family: var(--narrow);
-  font-weight: 700;
-  text-transform: uppercase;
-  white-space: nowrap;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-}
-
 .ticket-stub::before {
-  font-size: 1.6rem;
-  line-height: 1;
+  font: 900 2.5rem/1 "Font Awesome 6 Free";
 }
 
 /* Torn edge between the stub and the ticket */
@@ -359,36 +343,6 @@ nav button:focus-visible {
 .ticket-body {
   align-self: center;
   padding: 26px 28px 26px 16px;
-}
-
-#resultNumber {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin: 13px 13px 13px -14px;
-  padding: 0 6px;
-  font-size: 1.15rem;
-  line-height: 1;
-  border-right: 1.5px solid var(--ticket-line);
-}
-
-#resultNumber::before {
-  content: "";
-  width: 22px;
-  height: 116px;
-  background: repeating-linear-gradient(
-    var(--ticket-ink) 0 3px, transparent 0 4px,
-    var(--ticket-ink) 0 5px, transparent 0 8px,
-    var(--ticket-ink) 0 10px, transparent 0 11px,
-    var(--ticket-ink) 0 15px, transparent 0 17px,
-    var(--ticket-ink) 0 18px, transparent 0 20px
-  );
-}
-
-#resultNumber:empty {
-  display: none;
 }
 
 /* Thin inner frame with concave corners */
@@ -429,12 +383,12 @@ nav button:focus-visible {
 /* Squeezed like the text in the drawing */
 #fullname {
   position: absolute;
-  top: 249px;
+  top: 202px;
   left: 32px;
   width: calc(216px / .75);
-  height: 53px;
+  height: 68px;
   padding: 0 8px;
-  font: 700 25px var(--narrow);
+  font: 700 44px var(--narrow);
   text-align: center;
   color: inherit;
   caret-color: var(--ticket-dark);
@@ -770,19 +724,19 @@ nav button:focus-visible {
 }
 
 .success .ticket-stub::before {
-  content: "Admit one";
+  content: "\f00c";
 }
 
 .duplicate .ticket-stub::before {
-  content: "Used";
+  content: "\f1da";
 }
 
 .warning .ticket-stub::before {
-  content: "Check";
+  content: "\f071";
 }
 
 .invalid .ticket-stub::before {
-  content: "No entry";
+  content: "\f00d";
 }
 
 /* System fonts have no condensed slab serif, so a wider box is squeezed. */
@@ -876,12 +830,6 @@ nav button:focus-visible {
 .legal-page a,
 .legal-page code {
   overflow-wrap: anywhere;
-}
-
-@media (max-width: 359px) {
-  #resultNumber {
-    display: none;
-  }
 }
 
 @media (min-width: 720px) {

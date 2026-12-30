@@ -21,12 +21,11 @@ export function isCoolingDown() {
   return Date.now() < cooldownUntil;
 }
 
-function renderResult(type, title, name, details, number) {
+function renderResult(type, title, name, details) {
   document.getElementById("result").className = type && `ticket ${type}`;
   document.getElementById("resultTitle").textContent = title;
   document.getElementById("resultName").textContent = name;
   document.getElementById("resultDetails").textContent = details;
-  document.getElementById("resultNumber").textContent = number;
 }
 
 function startCooldown(seconds) {
@@ -47,13 +46,13 @@ function startCooldown(seconds) {
 export function showValidationResult(
   type,
   title,
-  { name = "", details = "", number = "" } = {}
+  { name = "", details = "" } = {}
 ) {
-  renderResult(type, title, name, details, number);
+  renderResult(type, title, name, details);
 
   clearTimeout(resultClearTimer);
   resultClearTimer = setTimeout(
-    () => renderResult("", "", "", "", ""),
+    () => renderResult("", "", "", ""),
     RESULT_VISIBLE_MS
   );
 }
@@ -164,7 +163,7 @@ export async function handleQrResult(token) {
   }
 
   const record = { ...invitation, token };
-  const guest = { name: record.f, details: record.e, number: record.i };
+  const guest = { name: record.f, details: record.e };
   let sheet = null;
 
   if (settings.preventDuplicates) {
