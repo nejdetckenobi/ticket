@@ -28,6 +28,21 @@ function renderResult(type, title, name, details) {
   document.getElementById("resultDetails").textContent = details;
 }
 
+function startCooldown(seconds) {
+  if (!seconds) return;
+
+  const duration = seconds * 1000;
+  const cooldown = document.getElementById("cooldown");
+  cooldownUntil = Date.now() + duration;
+  cooldown.hidden = false;
+  document.getElementById("cooldownPie").animate(
+    { strokeDashoffset: [0, -100] },
+    { duration }
+  ).onfinish = () => {
+    cooldown.hidden = true;
+  };
+}
+
 export function showValidationResult(
   type,
   title,
@@ -172,7 +187,7 @@ export async function handleQrResult(token) {
 
   record.scannedAt = new Date().toISOString();
   showValidationResult("success", "Valid", guest);
-  cooldownUntil = Date.now() + (settings.cooldownSeconds || 0) * 1000;
+  startCooldown(settings.cooldownSeconds);
 
   const errors = await saveValidation(record, settings, sheet);
   if (errors.length > 0) {

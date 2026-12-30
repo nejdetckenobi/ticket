@@ -524,6 +524,29 @@ nav button:focus-visible {
   pointer-events: none;
 }
 
+/* Shrinking pie shown until the next scan is possible */
+#cooldown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / .55);
+}
+
+#cooldown svg {
+  width: 112px;
+  fill: rgb(255 255 255 / .25);
+  transform: rotate(-90deg);
+}
+
+/* A stroke as wide as the diameter fills the circle like a pie. */
+#cooldownPie {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 16;
+  stroke-dasharray: 100;
+}
+
 #result {
   --ticket-text: #ffffff;
   overflow-wrap: anywhere;

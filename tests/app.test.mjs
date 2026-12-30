@@ -279,6 +279,30 @@ test("valid invitation is accepted and saved", async () => {
   assert.ok(getHistory()[0].scannedAt);
 });
 
+test("cooldown is shown until the next scan is possible", async () => {
+  const animations = [];
+  element("cooldown").hidden = true;
+  element("cooldownPie").animate = (_, { duration }) => {
+    const animation = { duration };
+    animations.push(animation);
+    return animation;
+  };
+
+  await handleQrResult(token);
+  assert.equal(element("cooldown").hidden, true, "no cooldown");
+
+  updateSavedSettings({ cooldownSeconds: 5 });
+  await handleQrResult("not a token");
+  assert.equal(element("cooldown").hidden, true, "invalid invitation");
+
+  await handleQrResult(token);
+  assert.equal(element("cooldown").hidden, false);
+  assert.deepEqual(animations.map(({ duration }) => duration), [5000]);
+
+  animations[0].onfinish();
+  assert.equal(element("cooldown").hidden, true);
+});
+
 test("invalid invitation is rejected", async () => {
   await handleQrResult(createInvitationToken("Party", "Ada", "other"));
 
