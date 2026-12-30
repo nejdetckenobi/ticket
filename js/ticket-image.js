@@ -59,24 +59,18 @@ function drawRules(context, rules) {
   }
 }
 
-export function createTicketBlob(qrCanvas, eventName, fullname) {
+function getTicketStyle() {
   const style = getComputedStyle(document.getElementById("homeTicket"));
-  const [dark, paper, line, ink, slab, narrow] = [
+  return [
     "--ticket-dark", "--ticket-paper", "--ticket-line", "--ticket-ink",
     "--slab", "--narrow"
   ].map((name) => style.getPropertyValue(name).trim());
+}
+
+// Everything except the guest's name and the QR code.
+function drawTicket(context, eventName) {
+  const [dark, paper, line, ink, slab, narrow] = getTicketStyle();
   const outline = document.querySelector("#ticketOutline path");
-
-  const canvas = document.createElement("canvas");
-  canvas.width = (WIDTH + 2 * MARGIN) * SCALE;
-  canvas.height = (HEIGHT + 2 * MARGIN) * SCALE;
-
-  const context = canvas.getContext("2d");
-  // Transparent corners turn black in apps that convert images to JPEG.
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.scale(SCALE, SCALE);
-  context.translate(MARGIN, MARGIN);
 
   context.save();
   context.translate(WIDTH, 0);
@@ -110,16 +104,44 @@ export function createTicketBlob(qrCanvas, eventName, fullname) {
   drawText(context, eventName, {
     ...TEXT, y: 193, font: slab, size: 44, maxLines: 2
   });
-  drawText(context, fullname, {
-    ...TEXT, y: 276, font: narrow, size: 25, maxLines: 2
-  });
 
   const { x, y, size, quietZone } = QR;
   context.fillStyle = "#ffffff";
   context.fillRect(
     x - quietZone, y - quietZone, size + 2 * quietZone, size + 2 * quietZone
   );
-  context.drawImage(qrCanvas, x, y, size, size);
+}
+
+// The empty ticket on the Create tab; the name field lies on top of it.
+export function renderNewTicket(eventName) {
+  const canvas = document.getElementById("newTicketCanvas");
+  canvas.width = WIDTH * SCALE;
+  canvas.height = HEIGHT * SCALE;
+
+  const context = canvas.getContext("2d");
+  context.scale(SCALE, SCALE);
+  drawTicket(context, eventName || "Event name");
+}
+
+export function createTicketBlob(qrCanvas, eventName, fullname) {
+  const canvas = document.createElement("canvas");
+  canvas.width = (WIDTH + 2 * MARGIN) * SCALE;
+  canvas.height = (HEIGHT + 2 * MARGIN) * SCALE;
+
+  const context = canvas.getContext("2d");
+  // Transparent corners turn black in apps that convert images to JPEG.
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.scale(SCALE, SCALE);
+  context.translate(MARGIN, MARGIN);
+  drawTicket(context, eventName);
+
+  const [, , , ink, , narrow] = getTicketStyle();
+  context.fillStyle = ink;
+  drawText(context, fullname, {
+    ...TEXT, y: 276, font: narrow, size: 25, maxLines: 2
+  });
+  context.drawImage(qrCanvas, QR.x, QR.y, QR.size, QR.size);
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {

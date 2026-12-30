@@ -64,13 +64,14 @@
 
   <section id="generateTab" class="tab-content">
     <h2>Create</h2>
-    <p class="lead">Each invitation is a ticket image with its own signed QR code.</p>
-    <div class="card">
-      <label class="field">
-        <span>Full name</span>
-        <input type="text" id="fullname" autocomplete="off">
-      </label>
-      <button type="button" id="generateBtn" class="primary">Create invitation</button>
+    <p class="lead">Write the guest's name on the ticket.</p>
+    <div id="newTicket">
+      <canvas id="newTicketCanvas" aria-hidden="true"></canvas>
+      <input type="text" id="fullname" aria-label="Full name" placeholder="Full name" autocomplete="off">
+      <div id="newTicketQr">
+        <p>The signed QR code goes here.</p>
+        <button type="button" id="generateBtn" class="primary">Create invitation</button>
+      </div>
     </div>
   </section>
 

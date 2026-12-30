@@ -197,7 +197,8 @@ nav button:focus-visible {
 /* Tickets */
 
 .ticket,
-#homeTicket {
+#homeTicket,
+#newTicket {
   --ticket-dark: #1c3c87;
   --ticket-paper: #c0dcf8;
   --ticket-line: #6c88d6;
@@ -412,6 +413,68 @@ nav button:focus-visible {
     var(--line) 0 50% / 1.5px calc(100% - 24px),
     var(--line) 100% 50% / 1.5px calc(100% - 24px);
   background-repeat: no-repeat;
+}
+
+/* The ticket on the Create tab. Positions are the drawing's own units, see
+   js/ticket-image.js. */
+#newTicket {
+  position: relative;
+  width: 280px;
+  height: 600px;
+  margin: 0 auto;
+  color: var(--ticket-ink);
+}
+
+#newTicketCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Squeezed like the text in the drawing */
+#fullname {
+  position: absolute;
+  top: 249px;
+  left: 32px;
+  width: calc(216px / .75);
+  height: 53px;
+  padding: 0 8px;
+  font: 700 25px var(--narrow);
+  text-align: center;
+  color: inherit;
+  caret-color: var(--ticket-dark);
+  background: rgb(255 255 255 / .55);
+  border: 0;
+  border-radius: 6px;
+  transform: scaleX(.75);
+  transform-origin: 0 0;
+}
+
+#fullname::placeholder {
+  color: inherit;
+  opacity: .7;
+}
+
+#fullname:focus {
+  background: #ffffff;
+  outline: 2px solid var(--ticket-dark);
+}
+
+#newTicketQr {
+  position: absolute;
+  inset: 340px 28px 36px;
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  padding: 16px;
+  text-align: center;
+  border: 2px dashed var(--ticket-line);
+}
+
+#generateBtn {
+  --accent: var(--ticket-dark);
+  --accent-hover: #142c66;
+  --on-accent: #ffffff;
 }
 
 /* Forms */

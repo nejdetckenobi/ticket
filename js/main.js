@@ -1,4 +1,8 @@
-import { generateInvitation } from "./generate.js";
+import {
+  fitNameField,
+  generateInvitation,
+  renderNewInvitation
+} from "./generate.js";
 import { clearHistory, exportHistory, renderHistory } from "./history.js";
 import { startCamera, stopCamera } from "./scanner.js";
 import {
@@ -37,6 +41,10 @@ function openTab(targetTab) {
     stopCamera();
   }
 
+  if (targetTab === "generateTab") {
+    renderNewInvitation();
+  }
+
   if (targetTab === "settingsTab") {
     updateGoogleStorageUi();
   }
@@ -54,6 +62,7 @@ document.querySelectorAll("[data-tab]").forEach((button) => {
   button.addEventListener("click", () => openTab(button.dataset.tab));
 });
 
+on("fullname", "input", fitNameField);
 on("generateBtn", "click", generateInvitation);
 on("saveSettingsBtn", "click", saveSettings);
 on("clearSettingsBtn", "click", clearSettings);

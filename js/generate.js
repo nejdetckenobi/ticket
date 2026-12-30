@@ -2,10 +2,28 @@ import { downloadBlob } from "./download.js";
 import { waitForLibraries } from "./libraries.js";
 import { createQrCanvas } from "./qr-image.js";
 import { getSavedSettings } from "./store.js";
-import { createTicketBlob } from "./ticket-image.js";
+import { createTicketBlob, renderNewTicket } from "./ticket-image.js";
 import { createInvitationToken } from "./token.js";
 
 const FILENAME = "invitation.png";
+const NAME_FONT_SIZES = { max: 25, min: 16 };
+
+export function renderNewInvitation() {
+  renderNewTicket(getSavedSettings().eventName);
+  fitNameField();
+}
+
+// Shrinks a long name; one that is still too long scrolls in the field.
+export function fitNameField() {
+  const input = document.getElementById("fullname");
+  let size = NAME_FONT_SIZES.max;
+
+  input.style.fontSize = `${size}px`;
+  while (input.scrollWidth > input.clientWidth && size > NAME_FONT_SIZES.min) {
+    size -= 1;
+    input.style.fontSize = `${size}px`;
+  }
+}
 
 export async function generateInvitation() {
   const { key, eventName, logoDataUrl } = getSavedSettings();
