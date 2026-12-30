@@ -4,7 +4,7 @@
 
     const themeColor = document.querySelector('meta[name="theme-color"]');
     if (themeColor) {
-      themeColor.content = darkMode ? "#121212" : "#ffffff";
+      themeColor.content = darkMode ? "#10131b" : "#eceff5";
     }
   }
 

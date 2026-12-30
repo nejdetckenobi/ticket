@@ -9,11 +9,17 @@ function formatLocalTimestamp(isoString) {
     date.getFullYear(),
     pad(date.getMonth() + 1),
     pad(date.getDate())
-  ].join("-") + " " + [
+  ].join("-") + "\n" + [
     pad(date.getHours()),
     pad(date.getMinutes()),
     pad(date.getSeconds())
   ].join(":");
+}
+
+function createText(tag, text) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  return element;
 }
 
 export function renderHistory() {
@@ -21,15 +27,18 @@ export function renderHistory() {
   const history = getHistory();
 
   if (history.length === 0) {
-    historyList.textContent = "No history";
+    historyList.textContent = "No validated invitations yet.";
     return;
   }
 
   historyList.replaceChildren(...history.map((item) => {
     const element = document.createElement("div");
     element.className = "history-item";
-    element.textContent =
-      `Event: ${item.e}\nFull name: ${item.f}\nScanned at: ${formatLocalTimestamp(item.scannedAt)}`;
+    element.append(
+      createText("strong", item.f),
+      createText("time", formatLocalTimestamp(item.scannedAt)),
+      createText("span", item.e)
+    );
     return element;
   }));
 }

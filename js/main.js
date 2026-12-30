@@ -14,17 +14,21 @@ import { reconnectGoogle, renewGoogleAccess } from "./validation.js";
 
 const GOOGLE_RENEWAL_CHECK_MS = 30000;
 
-const tabButtons = document.querySelectorAll("[data-tab]");
+const navButtons = document.querySelectorAll("nav [data-tab]");
 const tabContents = document.querySelectorAll(".tab-content");
 
-function openTab(button) {
-  const targetTab = button.dataset.tab;
-
+function openTab(targetTab) {
   tabContents.forEach((content) => {
     content.classList.toggle("active", content.id === targetTab);
   });
-  tabButtons.forEach((tabButton) => tabButton.removeAttribute("aria-current"));
-  button.setAttribute("aria-current", "page");
+  navButtons.forEach((button) => {
+    if (button.dataset.tab === targetTab) {
+      button.setAttribute("aria-current", "page");
+    } else {
+      button.removeAttribute("aria-current");
+    }
+  });
+  window.scrollTo(0, 0);
 
   if (targetTab === "validateTab") {
     renewGoogleAccess();
@@ -46,8 +50,8 @@ function on(id, type, listener) {
   document.getElementById(id).addEventListener(type, listener);
 }
 
-tabButtons.forEach((button) => {
-  button.addEventListener("click", () => openTab(button));
+document.querySelectorAll("[data-tab]").forEach((button) => {
+  button.addEventListener("click", () => openTab(button.dataset.tab));
 });
 
 on("generateBtn", "click", generateInvitation);

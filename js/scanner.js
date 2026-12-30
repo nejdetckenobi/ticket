@@ -121,6 +121,8 @@ export async function startCamera() {
   } catch (error) {
     if (isStale()) return;
 
-    showValidationResult(getCameraErrorMessage(error), "invalid");
+    showValidationResult("invalid", "Camera unavailable", {
+      details: getCameraErrorMessage(error)
+    });
   }
 }
