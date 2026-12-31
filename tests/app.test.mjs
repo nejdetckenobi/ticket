@@ -88,8 +88,8 @@ const { handleQrResult, reconnectGoogle, renewGoogleAccess } =
   await import("../js/validation.js");
 
 const saveToStorage = localStorage.setItem;
-const token = createInvitationToken("Party", "Ada Çelik", KEY);
-const tokenWithoutId = signToken({ e: "Party", f: "Ada Çelik" });
+const token = createInvitationToken("Party", "Zoë Clark", KEY);
+const tokenWithoutId = signToken({ e: "Party", f: "Zoë Clark" });
 
 function signToken(payload) {
   const input = [{ alg: "HS256", typ: "INV" }, payload]
@@ -249,7 +249,7 @@ test("token is a signed header and payload", () => {
   assert.equal(decode(header), '{"alg":"HS256","typ":"INV"}');
   assert.match(
     decode(payload),
-    /^\{"e":"Party","f":"Ada Çelik","i":"[0-9a-f]{8}"\}$/
+    /^\{"e":"Party","f":"Zoë Clark","i":"[0-9a-f]{8}"\}$/
   );
   assert.equal(
     signature,
@@ -259,12 +259,12 @@ test("token is a signed header and payload", () => {
 
 test("only intact tokens signed with the key are valid", () => {
   const { e, f, i } = verifyInvitation(token, KEY);
-  assert.deepEqual([e, f, i.length], ["Party", "Ada Çelik", 8]);
+  assert.deepEqual([e, f, i.length], ["Party", "Zoë Clark", 8]);
   assert.equal(verifyInvitation(token, "other"), null);
   assert.equal(verifyInvitation(`${token}x`, KEY), null);
   assert.equal(verifyInvitation("not a token", KEY), null);
   assert.equal(
-    verifyInvitation(createInvitationToken(1, "Ada", KEY), KEY),
+    verifyInvitation(createInvitationToken(1, "Zoë", KEY), KEY),
     null
   );
 });
@@ -274,7 +274,7 @@ test("valid invitation is accepted and saved", async () => {
 
   assert.equal(resultType(), "success");
   assert.equal(element("resultTitle").textContent, "Valid");
-  assert.equal(element("resultName").textContent, "Ada Çelik");
+  assert.equal(element("resultName").textContent, "Zoë Clark");
   assert.equal(element("resultDetails").textContent, "Party");
   assert.equal(getHistory()[0].token, token);
   assert.ok(getHistory()[0].scannedAt);
@@ -305,7 +305,7 @@ test("cooldown is shown until the next scan is possible", async () => {
 });
 
 test("invalid invitation is rejected", async () => {
-  await handleQrResult(createInvitationToken("Party", "Ada", "other"));
+  await handleQrResult(createInvitationToken("Party", "Zoë", "other"));
 
   assert.equal(resultType(), "invalid");
   assert.equal(getHistory().length, 0);
@@ -325,7 +325,7 @@ test("local duplicates are rejected only when prevention is on", async () => {
 test("guests with the same name are not duplicates", async () => {
   updateSavedSettings({ preventDuplicates: true });
   await handleQrResult(token);
-  await handleQrResult(createInvitationToken("Party", "Ada Çelik", KEY));
+  await handleQrResult(createInvitationToken("Party", "Zoë Clark", KEY));
 
   assert.equal(resultType(), "success");
   assert.equal(getHistory().length, 2);
@@ -390,7 +390,7 @@ test("first Google validation writes the header and the row", async () => {
   assert.match(writes[1].range, /^'Bob''s'!A:D:append\?/);
   assert.deepEqual(
     writes[1].row,
-    ["Party", "Ada Çelik", getHistory()[0].scannedAt, token]
+    ["Party", "Zoë Clark", getHistory()[0].scannedAt, token]
   );
   assert.equal(resultType(), "success");
 });
@@ -405,12 +405,12 @@ test("old sheets get the token header", async () => {
 });
 
 test("Google duplicates match by token, or by payload in old rows", async () => {
-  const rowWithoutToken = ["Party", "Ada Çelik"];
+  const rowWithoutToken = ["Party", "Zoë Clark"];
   const cases = [
     [["", "", "", token], token, "duplicate"],
     [rowWithoutToken, tokenWithoutId, "duplicate"],
     [rowWithoutToken, token, "success"],
-    [["Party", "Ada Çelik", "", "other"], tokenWithoutId, "success"]
+    [["Party", "Zoë Clark", "", "other"], tokenWithoutId, "success"]
   ];
 
   for (const [row, scanned, expected] of cases) {
@@ -527,7 +527,7 @@ test("failed reconnect keeps the button and shows the error", async () => {
 test("generation reports a missing library", async () => {
   delete globalThis.QRious;
   updateSavedSettings({ eventName: "Party" });
-  element("fullname").value = "Ada";
+  element("fullname").value = "Zoë";
   await generateInvitation();
 
   assert.deepEqual(alerts, [
@@ -543,14 +543,14 @@ test("ticket text wraps and shrinks until it fits, without losing words", () => 
   };
   const box = { font: "serif", size: 20, width: 100, maxLines: 2 };
 
-  assert.deepEqual(fitText(context, " Ada ", box), { lines: ["Ada"], size: 20 });
+  assert.deepEqual(fitText(context, " Zoë ", box), { lines: ["Zoë"], size: 20 });
   assert.deepEqual(
-    fitText(context, "Ada Çelik", box),
-    { lines: ["Ada", "Çelik"], size: 20 }
+    fitText(context, "Zoë Clark", box),
+    { lines: ["Zoë", "Clark"], size: 20 }
   );
   assert.deepEqual(
-    fitText(context, "Ada Nur Çelik Karaosmanoğlu", box),
-    { lines: ["Ada Nur Çelik", "Karaosmanoğlu"], size: 7 }
+    fitText(context, "Zoë Ann Clark Hollingsworth", box),
+    { lines: ["Zoë Ann Clark", "Hollingsworth"], size: 7 }
   );
 });
 
