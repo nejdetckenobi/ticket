@@ -139,17 +139,10 @@ async function saveValidation(record, settings, sheet) {
 export async function handleQrResult(token) {
   const settings = getSavedSettings();
 
-  if (!settings.key) {
-    showValidationResult("invalid", "Key missing", {
-      details: "Enter the key in Settings."
-    });
-    return;
-  }
-
   const invitation = verifyInvitation(token, settings.key);
   if (!invitation) {
     showValidationResult("invalid", "Invalid invitation", {
-      details: "It was not signed with this key."
+      details: "It was not signed with the key of this device."
     });
     return;
   }

@@ -7,9 +7,12 @@ import { clearHistory, exportHistory, renderHistory } from "./history.js";
 import { startCamera, stopCamera } from "./scanner.js";
 import {
   clearSettings,
+  exportSettings,
   handleLogoFileChange,
+  handleSettingsFileChange,
   loadSettings,
   removeLogo,
+  renewKey,
   saveSettings,
   selectGoogleSpreadsheet,
   updateGoogleStorageUi
@@ -66,6 +69,12 @@ on("fullname", "input", fitNameField);
 on("generateBtn", "click", generateInvitation);
 on("saveSettingsBtn", "click", saveSettings);
 on("clearSettingsBtn", "click", clearSettings);
+on("renewKeyBtn", "click", renewKey);
+on("exportSettingsBtn", "click", exportSettings);
+on("importSettingsBtn", "click", () => {
+  document.getElementById("settingsFile").click();
+});
+on("settingsFile", "change", handleSettingsFileChange);
 on("storageSetting", "change", updateGoogleStorageUi);
 on("darkMode", "change", (event) => {
   window.applyTicketTokenTheme(event.target.checked);

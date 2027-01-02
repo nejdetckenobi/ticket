@@ -22,20 +22,24 @@ account, and data stays on the device unless you connect a Google Sheets file.
 
 <img src="docs/screenshots/settings.png" alt="The Settings screen" width="300">
 
-Open **Settings**, enter an event name and a key, and select **Save settings**.
+Open **Settings**, enter an event name and select **Save settings**. The key
+that signs the invitations is created automatically.
 
 | Setting | What it does |
 | --- | --- |
 | Event name | Printed on new invitations. A scanning device rejects invitations for other events; leave it empty there to accept every event. |
-| Key | Signs and checks the invitations. Use the same key on every device. |
+| Key | Signs and checks the invitations. It is random and cannot be entered by hand. **Renew key** replaces it; invitations created before that are no longer valid. |
+| Transfer settings | Exports the saved settings, including the key, to a JSON file and imports them on another device. |
 | QR artwork | Optional image that is blended into the QR codes. |
 | Wait between scans | Pause after a valid scan, 5 seconds by default. |
 | Prevent duplicate validation | Rejects an invitation that was scanned before. Off by default. |
 | Storage | Where valid scans are saved: only on this device, or also in Google Sheets. |
 | Dark mode | Switches the app to dark colors. On by default. |
 
-Choose a long, random key and share it only with the people who run the event.
-**Anyone who has the key can create valid invitations.**
+Every scanning device needs the key of the device that creates the invitations:
+select **Export settings** there and **Import settings** on the others. Do this
+again after renewing the key. Share the file only with the people who run the
+event. **Anyone who has it can create valid invitations.**
 
 ### 2. Create invitations
 
@@ -62,9 +66,8 @@ ticket on the screen changes its color to show the result:
 | Yellow | Already validated | The invitation was scanned before. |
 | Yellow | Not validated | The duplicate check failed, so the invitation was not accepted. Scan it again. |
 | Yellow | Valid, but not saved | The invitation is valid, but at least one storage could not be written. The message names it. |
-| Red | Invalid invitation | The QR code was not signed with this key. |
+| Red | Invalid invitation | The QR code was not signed with the key of this device. Import the settings of the device that created it. |
 | Red | Wrong event | The invitation belongs to another event. |
-| Red | Key missing | No key is saved in **Settings**. |
 
 To scan the same code twice in a row, move it out of the picture first.
 

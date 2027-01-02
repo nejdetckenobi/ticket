@@ -26,13 +26,10 @@ export function fitNameField() {
   }
 }
 
-async function askForSettings(eventName, key) {
-  const missing = [!eventName && "an event name", !key && "a key"]
-    .filter(Boolean)
-    .join(" and ");
+async function askForEventName() {
   const openSettings = await showDialog(
-    "Set up the event first",
-    `Enter ${missing} in Settings and save before creating invitations.`,
+    "Event name missing",
+    "Enter an event name in Settings and save before creating invitations.",
     { action: "Open Settings", cancellable: true }
   );
 
@@ -45,8 +42,8 @@ export async function generateInvitation() {
   const { key, eventName, logoDataUrl } = getSavedSettings();
   const fullname = document.getElementById("fullname").value;
 
-  if (!key || !eventName) {
-    await askForSettings(eventName, key);
+  if (!eventName) {
+    await askForEventName();
     return;
   }
 

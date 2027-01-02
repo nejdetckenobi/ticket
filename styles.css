@@ -471,6 +471,20 @@ nav button:focus-visible {
 
 /* Settings */
 
+.hint {
+  color: var(--muted);
+}
+
+#transferActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+#transferActions button {
+  flex: auto;
+}
+
 #logoPreviewContainer {
   display: flex;
   align-items: center;

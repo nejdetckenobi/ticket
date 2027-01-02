@@ -89,8 +89,15 @@ const { disconnectGoogle, pickGoogleSpreadsheet } =
   await import("../js/google.js");
 const { exportHistory } = await import("../js/history.js");
 const { startCamera, stopCamera } = await import("../js/scanner.js");
-const { clearSettings, loadSettings, saveSettings, selectGoogleSpreadsheet } =
-  await import("../js/settings.js");
+const {
+  clearSettings,
+  exportSettings,
+  handleSettingsFileChange,
+  loadSettings,
+  renewKey,
+  saveSettings,
+  selectGoogleSpreadsheet
+} = await import("../js/settings.js");
 const { addToHistory, getHistory, getSavedSettings, updateSavedSettings } =
   await import("../js/store.js");
 const { fitText } = await import("../js/ticket-image.js");
@@ -551,7 +558,7 @@ test("generation reports a missing library", async () => {
   );
 });
 
-test("generation without an event or a key leads to the settings", async () => {
+test("generation without an event leads to the settings", async () => {
   await generateInvitation();
   assert.equal(
     element("dialogMessage").textContent,
@@ -561,12 +568,7 @@ test("generation without an event or a key leads to the settings", async () => {
 
   openedTab = null;
   dialogAnswer = "cancel";
-  updateSavedSettings({ key: "" });
   await generateInvitation();
-  assert.equal(
-    element("dialogMessage").textContent,
-    "Enter an event name and a key in Settings and save before creating invitations."
-  );
   assert.equal(openedTab, null);
 });
 
@@ -664,10 +666,74 @@ test("clearing settings resets the form", async () => {
   dialogAnswer = "action";
   await clearSettings();
 
-  assert.deepEqual(getSavedSettings(), {});
-  assert.equal(element("shared_key").value, "");
+  assert.deepEqual(Object.keys(getSavedSettings()), ["key"]);
+  assert.notEqual(getSavedSettings().key, KEY);
   assert.equal(element("darkMode").checked, true);
   assert.equal(selectedStorageType, "local");
+});
+
+test("a key is created once and renewed only after confirmation", async () => {
+  storage.clear();
+  loadSettings();
+  const { key } = getSavedSettings();
+  assert.ok(key);
+
+  loadSettings();
+  dialogAnswer = "cancel";
+  await renewKey();
+  assert.equal(getSavedSettings().key, key);
+
+  dialogAnswer = "action";
+  await renewKey();
+  assert.notEqual(getSavedSettings().key, key);
+});
+
+const importSettings = (text) =>
+  handleSettingsFileChange({
+    currentTarget: { files: [{ text: async () => text }] }
+  });
+
+test("exported settings can be imported on another device", async (t) => {
+  let blob;
+  t.mock.method(URL, "createObjectURL", (value) => {
+    blob = value;
+    return "blob:settings";
+  });
+  document.body = { appendChild() {} };
+  t.mock.method(document, "createElement", () => ({ click() {}, remove() {} }));
+
+  updateSavedSettings({ eventName: "Party", cooldownSeconds: 3, darkMode: false });
+  const exported = getSavedSettings();
+  exportSettings();
+
+  storage.clear();
+  updateSavedSettings({ key: "other", logoDataUrl: "data:image/png;base64," });
+  dialogAnswer = "cancel";
+  await importSettings(await blob.text());
+  assert.equal(getSavedSettings().key, "other");
+
+  dialogAnswer = "action";
+  await importSettings(await blob.text());
+  assert.deepEqual(getSavedSettings(), exported);
+  assert.equal(element("event_name").value, "Party");
+});
+
+test("invalid settings files change nothing", async () => {
+  const files = [
+    "not json",
+    "null",
+    "[]",
+    '{"eventName":"Party"}',
+    '{"key":""}',
+    '{"key":"k","cooldownSeconds":-1}',
+    '{"key":"k","logoDataUrl":"https://example.com/logo.png"}'
+  ];
+
+  for (const file of files) {
+    await importSettings(file);
+    assert.equal(dialogs.at(-1), "Settings could not be imported", file);
+    assert.deepEqual(getSavedSettings(), { key: KEY });
+  }
 });
 
 test("exported CSV is safe to open in a spreadsheet", async (t) => {

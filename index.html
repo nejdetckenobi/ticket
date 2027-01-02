@@ -121,10 +121,28 @@
         <span>Event name</span>
         <input type="text" id="event_name">
       </label>
-      <label class="field">
-        <span>Key</span>
-        <input type="text" id="shared_key" autocomplete="off">
-      </label>
+    </div>
+
+    <div class="card">
+      <h3>Key</h3>
+      <p class="hint">
+        Signs your invitations. Other devices need the same key to check them:
+        export the settings here and import them there.
+      </p>
+      <button type="button" id="renewKeyBtn" class="danger">Renew key</button>
+    </div>
+
+    <div class="card">
+      <h3>Transfer settings</h3>
+      <p class="hint">
+        The file contains the key. Anyone who has it can create valid
+        invitations.
+      </p>
+      <div id="transferActions">
+        <button type="button" id="exportSettingsBtn">Export settings</button>
+        <button type="button" id="importSettingsBtn">Import settings</button>
+        <input type="file" id="settingsFile" accept="application/json,.json" hidden>
+      </div>
     </div>
 
     <div class="card">

@@ -1,4 +1,5 @@
 import { showDialog } from "./dialog.js";
+import { downloadBlob } from "./download.js";
 import {
   disconnectGoogle,
   isGoogleConfigured,
@@ -13,6 +14,20 @@ import {
 } from "./store.js";
 
 const DEFAULT_COOLDOWN_SECONDS = 5;
+
+const isText = (value) => typeof value === "string";
+const isBoolean = (value) => typeof value === "boolean";
+const IMPORT_CHECKS = {
+  key: (value) => isText(value) && value !== "",
+  eventName: isText,
+  cooldownSeconds: (value) => Number.isFinite(value) && value >= 0,
+  preventDuplicates: isBoolean,
+  darkMode: isBoolean,
+  logoDataUrl: (value) => value === "" || /^data:image\//.test(value),
+  storageType: (value) => ["local", "google"].includes(value),
+  googleSpreadsheetId: isText,
+  googleSpreadsheetName: isText
+};
 
 const element = (id) => document.getElementById(id);
 
@@ -122,11 +137,82 @@ export async function selectGoogleSpreadsheet() {
   }
 }
 
+function createKey() {
+  updateSavedSettings({ key: crypto.randomUUID() });
+}
+
+export async function renewKey() {
+  const confirmed = await showDialog(
+    "Renew key?",
+    "Invitations created so far will no longer be valid. " +
+      "Other devices need the new key: import the settings there again.",
+    { action: "Renew key", cancellable: true, danger: true }
+  );
+  if (!confirmed) return;
+
+  createKey();
+  showNotice("Key renewed", 2000);
+}
+
+export function exportSettings() {
+  downloadBlob(
+    new Blob([JSON.stringify(getSavedSettings(), null, 2)], {
+      type: "application/json"
+    }),
+    "tickettoken-settings.json"
+  );
+}
+
+function parseSettings(text) {
+  const imported = JSON.parse(text);
+  const settings = {};
+
+  for (const [name, isValid] of Object.entries(IMPORT_CHECKS)) {
+    const value = imported?.[name];
+    if (value === undefined && name !== "key") continue;
+    if (!isValid(value)) throw new Error(`Invalid setting: ${name}`);
+    settings[name] = value;
+  }
+
+  return settings;
+}
+
+export async function handleSettingsFileChange(event) {
+  const input = event.currentTarget;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  let settings;
+  try {
+    settings = parseSettings(await file.text());
+  } catch {
+    await showDialog(
+      "Settings could not be imported",
+      "Choose a settings file that was exported from TicketToken."
+    );
+    return;
+  } finally {
+    input.value = "";
+  }
+
+  const confirmed = await showDialog(
+    "Import settings?",
+    "All settings and the key on this device will be replaced.",
+    { action: "Import settings", cancellable: true, danger: true }
+  );
+  if (!confirmed) return;
+
+  removeSavedSettings();
+  updateSavedSettings(settings);
+  loadSettings();
+  showNotice("Settings imported", 2000);
+}
+
 export function loadSettings() {
+  if (!getSavedSettings().key) createKey();
   const settings = getSavedSettings();
   const darkMode = settings.darkMode ?? true;
 
-  element("shared_key").value = settings.key || "";
   element("event_name").value = settings.eventName || "";
   element("cooldown_seconds").value =
     settings.cooldownSeconds ?? DEFAULT_COOLDOWN_SECONDS;
@@ -139,7 +225,6 @@ export function loadSettings() {
 
 export function saveSettings() {
   updateSavedSettings({
-    key: element("shared_key").value,
     eventName: element("event_name").value,
     cooldownSeconds: Math.max(
       0,
@@ -157,7 +242,8 @@ export function saveSettings() {
 export async function clearSettings() {
   const confirmed = await showDialog(
     "Clear settings?",
-    "The event name, the key and all other settings will be deleted.",
+    "All settings will be deleted and a new key will be created. " +
+      "Invitations created so far will no longer be valid.",
     { action: "Clear settings", cancellable: true, danger: true }
   );
   if (!confirmed) return;
