@@ -79,3 +79,6 @@ on("clearHistoryBtn", "click", clearHistory);
 
 loadSettings();
 setInterval(renewGoogleAccess, GOOGLE_RENEWAL_CHECK_MS);
+
+// Only the build creates sw.js; without it the app works online.
+navigator.serviceWorker?.register("sw.js").catch(() => {});

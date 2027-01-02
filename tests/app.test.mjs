@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 
 const KEY = "secret";
@@ -638,4 +639,21 @@ test("exported CSV is safe to open in a spreadsheet", async (t) => {
     Buffer.from(await blob.arrayBuffer()).toString(),
     '\uFEFF"event","full_name","scanned_at"\r\n"The ""Party""","\'=1+1","now"'
   );
+});
+
+test("service worker caches every file the app loads", () => {
+  const read = (path) =>
+    readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const worker = read("scripts/service-worker.js");
+  const loaded = read("index.html")
+    .matchAll(/<(?:script|link)[^>]* (?:src|href)="([^"]+)"/g)
+    .map(([, url]) => url)
+    // Google sign-in needs a connection anyway.
+    .filter((url) => !/^https:\/\/(accounts|apis)\.google\.com\//.test(url));
+  const modules = readdirSync(new URL("../js", import.meta.url))
+    .map((name) => `js/${name}`);
+
+  for (const file of [...loaded, ...modules]) {
+    assert.ok(worker.includes(`"${file}"`), `${file} is not cached`);
+  }
 });

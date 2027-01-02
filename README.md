@@ -12,8 +12,9 @@ account, and data stays on the device unless you connect a Google Sheets file.
   another event.
 - Valid scans are kept on the device, can be exported as CSV, and can also be
   added to a Google Sheets file.
-- The app can be installed on the home screen. It still needs an internet
-  connection, because its libraries are loaded from CDNs.
+- The app can be installed on the home screen. After it has been opened once with
+  a connection, it also creates and scans invitations offline. Only Google Sheets
+  needs a connection.
 
 ## Using the app
 
@@ -93,6 +94,10 @@ renew it in a popup, so allow popups for the site on scanning devices. If that
 fails, the Scan screen shows a **Reconnect Google** button. You also have to
 reconnect after reloading the page.
 
+Google Sheets cannot be used offline: with **Prevent duplicate validation** on,
+invitations are not accepted until the connection is back; with it off, they are
+accepted but not added to the sheet.
+
 ## Security and privacy
 
 - Invitations are signed with HMAC-SHA256. Changing the name or the event makes
@@ -119,6 +124,9 @@ Then open <http://localhost:8000>. Opening `index.html` directly does not work,
 because browsers do not load JavaScript modules from `file://` URLs. The camera
 works only on HTTPS or `localhost`.
 
+Offline support is off during development, because only the deployment build
+creates `sw.js`.
+
 Run the tests with Node.js 22.7 or later:
 
 ```bash
@@ -135,7 +143,8 @@ node --test
 | `js/scanner.js`, `js/validation.js` | Read the camera and check invitations |
 | `js/google.js` | Google sign-in, file picker and Sheets requests |
 | `js/store.js`, `js/settings.js`, `js/history.js` | Local storage, settings and history |
-| `scripts/` | Creates the Google configuration during deployment |
+| `scripts/service-worker.js` | Keeps the app's files for offline use |
+| `scripts/generate-google-config.mjs` | Creates the Google configuration during deployment |
 | `tests/` | Tests |
 
 ### Libraries
@@ -145,14 +154,18 @@ node --test
 [jsQR](https://github.com/cozmo/jsQR) reads them, and
 [CryptoJS](https://github.com/brix/crypto-js) signs them. They are loaded from
 jsDelivr at pinned versions and checked with the `integrity` hashes in
-`index.html`; update the hash together with the version. The icons come from
-Font Awesome on cdnjs.
+`index.html`; update the hash and the address in `scripts/service-worker.js`
+together with the version. The icons come from Font Awesome on cdnjs.
 
 ## Deployment
 
 Any static host with HTTPS works. The repository is prepared for Netlify:
-`netlify.toml` creates `google-config.js` from environment variables and
-publishes the project directory.
+`netlify.toml` creates `google-config.js` from environment variables, creates
+`sw.js` from `scripts/service-worker.js`, and publishes the project directory.
+
+On another host, run the same commands for every deployment. With a connection
+the app always loads the deployed files; `sw.js` keeps a copy for offline use,
+which is renewed when `sw.js` changes. Without `sw.js` the app works only online.
 
 ### Google configuration
 

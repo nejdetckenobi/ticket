@@ -1,3 +1,6 @@
 [build]
-  command = "node scripts/generate-google-config.mjs"
+  command = """
+    node scripts/generate-google-config.mjs &&
+    sed "s/__VERSION__/$(date +%s)/" scripts/service-worker.js > sw.js
+  """
   publish = "."
