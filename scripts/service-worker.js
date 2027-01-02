@@ -11,6 +11,7 @@ const FILES = [
   "manifest.webmanifest",
   "icons/icon-192.png",
   "icons/icon-512.png",
+  "js/dialog.js",
   "js/download.js",
   "js/generate.js",
   "js/google.js",

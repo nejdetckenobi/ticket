@@ -780,6 +780,36 @@ nav button:focus-visible {
   white-space: pre;
 }
 
+/* Dialog */
+
+#dialog {
+  width: min(400px, 100vw - 32px);
+  padding: 24px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+#dialog::backdrop {
+  background: rgb(0 0 0 / .6);
+}
+
+#dialogMessage {
+  margin: 10px 0 24px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+#dialogActions {
+  display: flex;
+  gap: 10px;
+}
+
+#dialogActions button {
+  flex: auto;
+}
+
 /* Legal pages */
 
 .legal-page main {

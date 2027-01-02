@@ -1,3 +1,4 @@
+import { showDialog } from "./dialog.js";
 import {
   disconnectGoogle,
   isGoogleConfigured,
@@ -153,8 +154,13 @@ export function saveSettings() {
   showNotice("Saved", 2000);
 }
 
-export function clearSettings() {
-  if (!confirm("Clear saved settings?")) return;
+export async function clearSettings() {
+  const confirmed = await showDialog(
+    "Clear settings?",
+    "The event name, the key and all other settings will be deleted.",
+    { action: "Clear settings", cancellable: true, danger: true }
+  );
+  if (!confirmed) return;
 
   removeSavedSettings();
   disconnectGoogle();

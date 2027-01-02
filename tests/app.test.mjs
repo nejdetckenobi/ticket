@@ -26,7 +26,9 @@ const CryptoJS = {
 
 const elements = new Map();
 const storage = new Map();
-let alerts;
+let dialogs;
+let dialogAnswer;
+let openedTab;
 let selectedStorageType;
 
 function createElement() {
@@ -36,7 +38,15 @@ function createElement() {
     className: "",
     removeAttribute() {},
     getContext: () => ({}),
-    play: async () => {}
+    play: async () => {},
+    focus() {},
+    showModal() {
+      dialogs.push(element("dialogTitle").textContent);
+    },
+    addEventListener(_, listener) {
+      this.returnValue = dialogAnswer;
+      listener();
+    }
   };
 }
 
@@ -50,8 +60,6 @@ Object.assign(globalThis, {
   CryptoJS,
   QArt: class {},
   jsQR: () => null,
-  alert: (message) => alerts.push(message),
-  confirm: () => true,
   applyTicketTokenTheme() {},
   requestAnimationFrame() {},
   localStorage: {
@@ -64,6 +72,9 @@ Object.assign(globalThis, {
     getElementById: element,
     addEventListener: (_, listener) => listener(),
     querySelector: (selector) => {
+      const tab = /data-tab="(\w+)"/.exec(selector)?.[1];
+      if (tab) return { click: () => { openedTab = tab; } };
+
       const type = /\[value="(\w+)"\]/.exec(selector)?.[1];
       return {
         value: selectedStorageType,
@@ -106,7 +117,9 @@ globalThis.setTimeout = (...args) => setTimer(...args).unref();
 beforeEach(() => {
   elements.clear();
   storage.clear();
-  alerts = [];
+  dialogs = [];
+  dialogAnswer = "action";
+  openedTab = null;
   selectedStorageType = "local";
   localStorage.setItem = saveToStorage;
   globalThis.QRious = class {};
@@ -531,9 +544,36 @@ test("generation reports a missing library", async () => {
   element("fullname").value = "Zoë";
   await generateInvitation();
 
-  assert.deepEqual(alerts, [
-    "QR generation failed: Library could not be loaded: QRious"
-  ]);
+  assert.deepEqual(dialogs, ["Invitation could not be created"]);
+  assert.equal(
+    element("dialogMessage").textContent,
+    "Library could not be loaded: QRious"
+  );
+});
+
+test("generation without an event or a key leads to the settings", async () => {
+  await generateInvitation();
+  assert.equal(
+    element("dialogMessage").textContent,
+    "Enter an event name in Settings and save before creating invitations."
+  );
+  assert.equal(openedTab, "settingsTab");
+
+  openedTab = null;
+  dialogAnswer = "cancel";
+  updateSavedSettings({ key: "" });
+  await generateInvitation();
+  assert.equal(
+    element("dialogMessage").textContent,
+    "Enter an event name and a key in Settings and save before creating invitations."
+  );
+  assert.equal(openedTab, null);
+});
+
+test("generation without a guest name asks for it", async () => {
+  updateSavedSettings({ eventName: "Party" });
+  await generateInvitation();
+  assert.deepEqual(dialogs, ["Guest name missing"]);
 });
 
 test("ticket text wraps and shrinks until it fits, without losing words", () => {
@@ -612,11 +652,17 @@ test("saving settings keeps the selected spreadsheet", () => {
   assert.equal(settings.googleSpreadsheetId, "sheet");
 });
 
-test("clearing settings resets the form", () => {
+test("clearing settings resets the form", async () => {
   updateSavedSettings({ darkMode: false, storageType: "google" });
   loadSettings();
   assert.equal(element("darkMode").checked, false);
-  clearSettings();
+
+  dialogAnswer = "";
+  await clearSettings();
+  assert.equal(getSavedSettings().key, KEY);
+
+  dialogAnswer = "action";
+  await clearSettings();
 
   assert.deepEqual(getSavedSettings(), {});
   assert.equal(element("shared_key").value, "");

@@ -141,6 +141,7 @@ node --test
 | `js/token.js` | Signs and verifies invitations |
 | `js/generate.js`, `js/qr-image.js`, `js/ticket-image.js` | Create the QR code and the ticket image |
 | `js/scanner.js`, `js/validation.js` | Read the camera and check invitations |
+| `js/dialog.js` | Error and confirmation dialogs |
 | `js/google.js` | Google sign-in, file picker and Sheets requests |
 | `js/store.js`, `js/settings.js`, `js/history.js` | Local storage, settings and history |
 | `scripts/service-worker.js` | Keeps the app's files for offline use |

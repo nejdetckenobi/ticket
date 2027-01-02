@@ -1,3 +1,4 @@
+import { showDialog } from "./dialog.js";
 import { downloadBlob } from "./download.js";
 import { getHistory, removeHistory } from "./store.js";
 
@@ -43,8 +44,13 @@ export function renderHistory() {
   }));
 }
 
-export function clearHistory() {
-  if (!confirm("Clear all history?")) return;
+export async function clearHistory() {
+  const confirmed = await showDialog(
+    "Clear history?",
+    "All scans saved on this device will be deleted.",
+    { action: "Clear history", cancellable: true, danger: true }
+  );
+  if (!confirmed) return;
 
   removeHistory();
   renderHistory();
