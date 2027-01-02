@@ -612,13 +612,14 @@ test("saving settings keeps the selected spreadsheet", () => {
 });
 
 test("clearing settings resets the form", () => {
-  updateSavedSettings({ darkMode: true, storageType: "google" });
+  updateSavedSettings({ darkMode: false, storageType: "google" });
   loadSettings();
+  assert.equal(element("darkMode").checked, false);
   clearSettings();
 
   assert.deepEqual(getSavedSettings(), {});
   assert.equal(element("shared_key").value, "");
-  assert.equal(element("darkMode").checked, false);
+  assert.equal(element("darkMode").checked, true);
   assert.equal(selectedStorageType, "local");
 });
 

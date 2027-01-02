@@ -14,8 +14,8 @@
     const settings = JSON.parse(
       localStorage.getItem("invitation_settings") || "{}"
     );
-    applyTicketTokenTheme(Boolean(settings.darkMode));
+    applyTicketTokenTheme(settings.darkMode ?? true);
   } catch {
-    applyTicketTokenTheme(false);
+    applyTicketTokenTheme(true);
   }
 })();

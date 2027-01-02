@@ -123,14 +123,15 @@ export async function selectGoogleSpreadsheet() {
 
 export function loadSettings() {
   const settings = getSavedSettings();
+  const darkMode = settings.darkMode ?? true;
 
   element("shared_key").value = settings.key || "";
   element("event_name").value = settings.eventName || "";
   element("cooldown_seconds").value =
     settings.cooldownSeconds ?? DEFAULT_COOLDOWN_SECONDS;
   element("preventDuplicates").checked = Boolean(settings.preventDuplicates);
-  element("darkMode").checked = Boolean(settings.darkMode);
-  window.applyTicketTokenTheme(settings.darkMode);
+  element("darkMode").checked = darkMode;
+  window.applyTicketTokenTheme(darkMode);
   setSelectedLogo(settings.logoDataUrl || "");
   selectStorageType(settings.storageType === "google" ? "google" : "local");
 }

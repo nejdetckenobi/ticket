@@ -31,7 +31,7 @@ Open **Settings**, enter an event name and a key, and select **Save settings**.
 | Wait between scans | Pause after a valid scan, 5 seconds by default. |
 | Prevent duplicate validation | Rejects an invitation that was scanned before. Off by default. |
 | Storage | Where valid scans are saved: only on this device, or also in Google Sheets. |
-| Dark mode | Switches the app to dark colors. |
+| Dark mode | Switches the app to dark colors. On by default. |
 
 Choose a long, random key and share it only with the people who run the event.
 **Anyone who has the key can create valid invitations.**
@@ -69,7 +69,7 @@ To scan the same code twice in a row, move it out of the picture first.
 
 ### 4. Review the scans
 
-<img src="docs/screenshots/history.png" alt="The History screen in light and dark mode" width="560">
+<img src="docs/screenshots/history.png" alt="The History screen in dark and light mode" width="560">
 
 **History** lists the valid scans of this device. **Export CSV** saves them with
 the columns `event`, `full_name` and `scanned_at`.
