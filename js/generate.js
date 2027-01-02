@@ -18,10 +18,10 @@ export function fitNameField() {
   const input = document.getElementById("fullname");
   let size = NAME_FONT_SIZES.max;
 
-  input.style.fontSize = `${size}px`;
+  input.style.fontSize = `calc(${size} * var(--unit))`;
   while (input.scrollWidth > input.clientWidth && size > NAME_FONT_SIZES.min) {
     size -= 1;
-    input.style.fontSize = `${size}px`;
+    input.style.fontSize = `calc(${size} * var(--unit))`;
   }
 }
 

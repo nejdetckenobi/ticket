@@ -12,6 +12,7 @@
   --danger: #b3261e;
   --notch: 11px;
   --nav-height: calc(64px + env(safe-area-inset-bottom));
+  --screen-height: calc(100svh - var(--nav-height));
 }
 
 :root.dark {
@@ -247,7 +248,7 @@ nav button:focus-visible {
 #homeTab.active {
   align-content: center;
   gap: 36px;
-  min-height: calc(100svh - var(--nav-height));
+  min-height: var(--screen-height);
 }
 
 #homeText {
@@ -278,12 +279,31 @@ nav button:focus-visible {
   flex: 1 1 180px;
 }
 
-/* The ticket on the Create tab. Positions are the drawing's own units, see
-   js/ticket-image.js. */
-#newTicket {
+/* The tickets on the Create and Scan tabs fill the screen. Positions are the
+   drawing's own units, see js/ticket-image.js. */
+#generateTab,
+#validateTab {
+  --below-ticket: 0px;
+  --unit: max(.8px, min(
+    (100vw - 16px) / 280,
+    (var(--screen-height) - 16px - var(--below-ticket)) / 600
+  ));
+  align-content: center;
+  max-width: none;
+  min-height: var(--screen-height);
+  padding: 8px;
+}
+
+/* Keeps the button in view: its height and the gap */
+#validateTab:has(#reconnectGoogleBtn:not([hidden])) {
+  --below-ticket: 64px;
+}
+
+#newTicket,
+#scanTicket {
   position: relative;
-  width: 280px;
-  height: 600px;
+  width: calc(280 * var(--unit));
+  height: calc(600 * var(--unit));
   margin: 0 auto;
   color: var(--ticket-ink);
 }
@@ -297,12 +317,12 @@ nav button:focus-visible {
 /* Squeezed like the text in the drawing */
 #fullname {
   position: absolute;
-  top: 202px;
-  left: 32px;
-  width: calc(216px / .75);
-  height: 68px;
-  padding: 0 8px;
-  font: 700 44px var(--narrow);
+  top: calc(202 * var(--unit));
+  left: calc(32 * var(--unit));
+  width: calc(216 * var(--unit) / .75);
+  height: calc(68 * var(--unit));
+  padding: 0 calc(8 * var(--unit));
+  font: 700 calc(44 * var(--unit)) var(--narrow);
   text-align: center;
   color: inherit;
   caret-color: var(--ticket-dark);
@@ -325,11 +345,12 @@ nav button:focus-visible {
 
 #newTicketQr {
   position: absolute;
-  inset: 340px 28px 36px;
+  inset: calc(340 * var(--unit)) calc(28 * var(--unit)) calc(36 * var(--unit));
   display: grid;
   align-content: center;
-  gap: 16px;
-  padding: 16px;
+  gap: calc(16 * var(--unit));
+  padding: calc(16 * var(--unit));
+  font-size: calc(16 * var(--unit));
   text-align: center;
   border: 2px dashed var(--ticket-line);
 }
@@ -338,6 +359,7 @@ nav button:focus-visible {
   --accent: var(--ticket-dark);
   --accent-hover: #142c66;
   --on-accent: #ffffff;
+  padding-inline: 8px;
 }
 
 /* Forms */
@@ -550,17 +572,6 @@ nav button:focus-visible {
 }
 
 /* Scan */
-
-/* Same drawing units as the ticket on the Create tab, a little smaller on
-   short screens so that the camera stays in view */
-#scanTicket {
-  --unit: clamp(.8px, (100svh - 110px) / 600, 1px);
-  position: relative;
-  width: calc(280 * var(--unit));
-  height: calc(600 * var(--unit));
-  margin: 0 auto;
-  color: var(--ticket-ink);
-}
 
 #scanTicket > svg {
   display: block;
@@ -801,6 +812,7 @@ nav button:focus-visible {
 @media (min-width: 720px) {
   :root {
     --nav-height: 0px;
+    --screen-height: calc(100svh - 62px);
   }
 
   nav {
@@ -831,12 +843,12 @@ nav button:focus-visible {
     background: var(--sunken);
   }
 
-  .tab-content {
+  #historyTab,
+  #settingsTab {
     padding-top: 48px;
   }
 
   #homeTab.active {
-    min-height: calc(100svh - 62px);
     padding-top: 24px;
   }
 }
