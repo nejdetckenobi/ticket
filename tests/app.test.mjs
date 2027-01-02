@@ -36,6 +36,7 @@ function createElement() {
     value: "",
     textContent: "",
     className: "",
+    style: {},
     removeAttribute() {},
     getContext: () => ({}),
     play: async () => {},
@@ -67,7 +68,11 @@ Object.assign(globalThis, {
     setItem: (name, value) => storage.set(name, value),
     removeItem: (name) => storage.delete(name)
   },
+  NodeFilter: {},
   document: {
+    documentElement: {},
+    createTreeWalker: () => ({ nextNode: () => null }),
+    querySelectorAll: () => [],
     createElement,
     getElementById: element,
     addEventListener: (_, listener) => listener(),
@@ -88,6 +93,7 @@ const { generateInvitation } = await import("../js/generate.js");
 const { disconnectGoogle, pickGoogleSpreadsheet } =
   await import("../js/google.js");
 const { exportHistory } = await import("../js/history.js");
+const { getBrowserLanguage, setLanguage, t } = await import("../js/i18n.js");
 const { startCamera, stopCamera } = await import("../js/scanner.js");
 const {
   clearSettings,
@@ -204,6 +210,7 @@ function fakeCamera() {
   Object.defineProperty(globalThis, "navigator", {
     configurable: true,
     value: {
+      languages: ["en"],
       mediaDevices: {
         getUserMedia: () => new Promise((resolve) => requests.push(resolve))
       }
@@ -726,6 +733,7 @@ test("invalid settings files change nothing", async () => {
     '{"eventName":"Party"}',
     '{"key":""}',
     '{"key":"k","cooldownSeconds":-1}',
+    '{"key":"k","language":"xx"}',
     '{"key":"k","logoDataUrl":"https://example.com/logo.png"}'
   ];
 
@@ -753,17 +761,66 @@ test("exported CSV is safe to open in a spreadsheet", async (t) => {
   );
 });
 
+const read = (path) =>
+  readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const modules = readdirSync(new URL("../js", import.meta.url), {
+  recursive: true
+})
+  .filter((name) => name.endsWith(".js"))
+  .map((name) => `js/${name}`);
+
+test("every text is translated into every language", async () => {
+  const html = read("index.html").replace(/<!--.*?-->|<option.*?<\/option>/gs, "");
+  const body = html.slice(html.indexOf("<body"));
+  const normalize = (text) => text.replace(/\s+/g, " ").trim();
+  const notTranslated = ["", "·", "TICKET", "TOKEN", "TicketToken", "Google Sheets"];
+  const texts = new Set([
+    ...[...body.matchAll(/>([^<]+)</g)].map(([, text]) => normalize(text)),
+    ...[...body.matchAll(/ (?:aria-label|placeholder|alt)="([^"]+)"/g)]
+      .map(([, text]) => text),
+    ...modules.flatMap((path) =>
+      [...read(path).matchAll(/\bt\(\s*"([^"]+)"/g)].map(([, text]) => text))
+  ].filter((text) => !notTranslated.includes(text)));
+  const locales = modules.filter((path) => path.startsWith("js/locales/"));
+  const placeholders = (text) => text.match(/\{\w+\}/g);
+
+  assert.equal(locales.length, 9);
+  for (const path of locales) {
+    const { default: locale } = await import(`../${path}`);
+    assert.deepEqual(Object.keys(locale).sort(), [...texts].sort(), path);
+    for (const [text, translation] of Object.entries(locale)) {
+      assert.deepEqual(placeholders(translation), placeholders(text), path);
+    }
+  }
+});
+
+test("language comes from the settings, or else from the browser", (t2) => {
+  t2.after(() => setLanguage("en"));
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: { languages: ["nl-NL", "ar-EG", "de"] }
+  });
+  loadSettings();
+  assert.equal(element("language").value, "ar");
+  assert.equal(document.documentElement.dir, "rtl");
+
+  updateSavedSettings({ language: "tr" });
+  loadSettings();
+  assert.equal(document.documentElement.lang, "tr");
+  assert.equal(document.documentElement.dir, "ltr");
+  assert.equal(t("Selected: {name}", { name: "$& {x}" }), "Seçilen: $& {x}");
+
+  navigator.languages.length = 1;
+  assert.equal(getBrowserLanguage(), "en");
+});
+
 test("service worker caches every file the app loads", () => {
-  const read = (path) =>
-    readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
   const worker = read("scripts/service-worker.js");
   const loaded = read("index.html")
     .matchAll(/<(?:script|link)[^>]* (?:src|href)="([^"]+)"/g)
     .map(([, url]) => url)
     // Google sign-in needs a connection anyway.
     .filter((url) => !/^https:\/\/(accounts|apis)\.google\.com\//.test(url));
-  const modules = readdirSync(new URL("../js", import.meta.url))
-    .map((name) => `js/${name}`);
 
   for (const file of [...loaded, ...modules]) {
     assert.ok(worker.includes(`"${file}"`), `${file} is not cached`);

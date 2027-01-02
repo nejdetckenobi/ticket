@@ -1,5 +1,6 @@
 import { showDialog } from "./dialog.js";
 import { downloadBlob } from "./download.js";
+import { t } from "./i18n.js";
 import { getHistory, removeHistory } from "./store.js";
 
 function formatLocalTimestamp(isoString) {
@@ -28,7 +29,7 @@ export function renderHistory() {
   const history = getHistory();
 
   if (history.length === 0) {
-    historyList.textContent = "No validated invitations yet.";
+    historyList.textContent = t("No validated invitations yet.");
     return;
   }
 
@@ -46,9 +47,9 @@ export function renderHistory() {
 
 export async function clearHistory() {
   const confirmed = await showDialog(
-    "Clear history?",
-    "All scans saved on this device will be deleted.",
-    { action: "Clear history", cancellable: true, danger: true }
+    t("Clear history?"),
+    t("All scans saved on this device will be deleted."),
+    { action: t("Clear history"), cancellable: true, danger: true }
   );
   if (!confirmed) return;
 

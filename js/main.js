@@ -4,6 +4,7 @@ import {
   renderNewInvitation
 } from "./generate.js";
 import { clearHistory, exportHistory, renderHistory } from "./history.js";
+import { setLanguage } from "./i18n.js";
 import { startCamera, stopCamera } from "./scanner.js";
 import {
   clearSettings,
@@ -76,6 +77,10 @@ on("importSettingsBtn", "click", () => {
 });
 on("settingsFile", "change", handleSettingsFileChange);
 on("storageSetting", "change", updateGoogleStorageUi);
+on("language", "change", (event) => {
+  setLanguage(event.target.value);
+  updateGoogleStorageUi();
+});
 on("darkMode", "change", (event) => {
   window.applyTicketTokenTheme(event.target.checked);
 });

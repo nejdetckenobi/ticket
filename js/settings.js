@@ -6,6 +6,7 @@ import {
   isGoogleConnected,
   pickGoogleSpreadsheet
 } from "./google.js";
+import { getBrowserLanguage, isLanguage, setLanguage, t } from "./i18n.js";
 import { normalizeLogoFile } from "./qr-image.js";
 import {
   getSavedSettings,
@@ -22,6 +23,7 @@ const IMPORT_CHECKS = {
   eventName: isText,
   cooldownSeconds: (value) => Number.isFinite(value) && value >= 0,
   preventDuplicates: isBoolean,
+  language: isLanguage,
   darkMode: isBoolean,
   logoDataUrl: (value) => value === "" || /^data:image\//.test(value),
   storageType: (value) => ["local", "google"].includes(value),
@@ -64,7 +66,7 @@ export async function handleLogoFileChange(event) {
 
   try {
     setSelectedLogo(await normalizeLogoFile(file));
-    showNotice("Logo ready. Save settings to keep it.");
+    showNotice(t("Logo ready. Save settings to keep it."));
   } catch (error) {
     showNotice(error.message);
   } finally {
@@ -74,7 +76,7 @@ export async function handleLogoFileChange(event) {
 
 export function removeLogo() {
   setSelectedLogo("");
-  showNotice("Logo removed. Save settings to apply.");
+  showNotice(t("Logo removed. Save settings to apply."));
 }
 
 function getSelectedStorageType() {
@@ -102,13 +104,13 @@ export function updateGoogleStorageUi() {
   const { googleSpreadsheetId, googleSpreadsheetName } = getSavedSettings();
 
   if (!isGoogleConfigured()) {
-    showGoogleStatus("Google integration is not configured.", true);
+    showGoogleStatus(t("Google integration is not configured."), true);
   } else if (!googleSpreadsheetId) {
-    showGoogleStatus("No spreadsheet selected.");
+    showGoogleStatus(t("No spreadsheet selected."));
   } else {
     showGoogleStatus(
-      `Selected: ${googleSpreadsheetName}` +
-        (isGoogleConnected() ? "" : "\nReconnect Google to write.")
+      t("Selected: {name}", { name: googleSpreadsheetName }) +
+        (isGoogleConnected() ? "" : `\n${t("Reconnect Google to write.")}`)
     );
   }
 }
@@ -116,7 +118,7 @@ export function updateGoogleStorageUi() {
 export async function selectGoogleSpreadsheet() {
   const button = element("selectGoogleSpreadsheetBtn");
   button.disabled = true;
-  showGoogleStatus("Connecting to Google...");
+  showGoogleStatus(t("Connecting to Google..."));
 
   try {
     const spreadsheet = await pickGoogleSpreadsheet();
@@ -143,15 +145,14 @@ function createKey() {
 
 export async function renewKey() {
   const confirmed = await showDialog(
-    "Renew key?",
-    "Invitations created so far will no longer be valid. " +
-      "Other devices need the new key: import the settings there again.",
-    { action: "Renew key", cancellable: true, danger: true }
+    t("Renew key?"),
+    t("Invitations created so far will no longer be valid. Other devices need the new key: import the settings there again."),
+    { action: t("Renew key"), cancellable: true, danger: true }
   );
   if (!confirmed) return;
 
   createKey();
-  showNotice("Key renewed", 2000);
+  showNotice(t("Key renewed"), 2000);
 }
 
 export function exportSettings() {
@@ -187,8 +188,8 @@ export async function handleSettingsFileChange(event) {
     settings = parseSettings(await file.text());
   } catch {
     await showDialog(
-      "Settings could not be imported",
-      "Choose a settings file that was exported from TicketToken."
+      t("Settings could not be imported"),
+      t("Choose a settings file that was exported from TicketToken.")
     );
     return;
   } finally {
@@ -196,27 +197,30 @@ export async function handleSettingsFileChange(event) {
   }
 
   const confirmed = await showDialog(
-    "Import settings?",
-    "All settings and the key on this device will be replaced.",
-    { action: "Import settings", cancellable: true, danger: true }
+    t("Import settings?"),
+    t("All settings and the key on this device will be replaced."),
+    { action: t("Import settings"), cancellable: true, danger: true }
   );
   if (!confirmed) return;
 
   removeSavedSettings();
   updateSavedSettings(settings);
   loadSettings();
-  showNotice("Settings imported", 2000);
+  showNotice(t("Settings imported"), 2000);
 }
 
 export function loadSettings() {
   if (!getSavedSettings().key) createKey();
   const settings = getSavedSettings();
   const darkMode = settings.darkMode ?? true;
+  const language = settings.language ?? getBrowserLanguage();
 
   element("event_name").value = settings.eventName || "";
   element("cooldown_seconds").value =
     settings.cooldownSeconds ?? DEFAULT_COOLDOWN_SECONDS;
   element("preventDuplicates").checked = Boolean(settings.preventDuplicates);
+  element("language").value = language;
+  setLanguage(language);
   element("darkMode").checked = darkMode;
   window.applyTicketTokenTheme(darkMode);
   setSelectedLogo(settings.logoDataUrl || "");
@@ -231,20 +235,20 @@ export function saveSettings() {
       Number(element("cooldown_seconds").value) || 0
     ),
     preventDuplicates: element("preventDuplicates").checked,
+    language: element("language").value,
     darkMode: element("darkMode").checked,
     logoDataUrl: selectedLogoDataUrl,
     storageType: getSelectedStorageType()
   });
 
-  showNotice("Saved", 2000);
+  showNotice(t("Saved"), 2000);
 }
 
 export async function clearSettings() {
   const confirmed = await showDialog(
-    "Clear settings?",
-    "All settings will be deleted and a new key will be created. " +
-      "Invitations created so far will no longer be valid.",
-    { action: "Clear settings", cancellable: true, danger: true }
+    t("Clear settings?"),
+    t("All settings will be deleted and a new key will be created. Invitations created so far will no longer be valid."),
+    { action: t("Clear settings"), cancellable: true, danger: true }
   );
   if (!confirmed) return;
 

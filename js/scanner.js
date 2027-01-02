@@ -1,18 +1,10 @@
+import { t } from "./i18n.js";
 import { waitForLibraries } from "./libraries.js";
 import {
   handleQrResult,
   isCoolingDown,
   showValidationResult
 } from "./validation.js";
-
-const CAMERA_ERRORS = {
-  NotAllowedError:
-    "Camera permission was denied. Allow camera access in browser settings.",
-  NotFoundError: "No camera was found on this device.",
-  NotReadableError: "The camera is already in use by another application.",
-  OverconstrainedError: "The requested camera mode is not available.",
-  SecurityError: "Camera access requires a secure context such as HTTPS."
-};
 
 const video = document.getElementById("qrVideo");
 const canvas = document.createElement("canvas");
@@ -82,12 +74,21 @@ function scanVideo() {
 
 function getCameraErrorMessage(error) {
   if (!navigator.mediaDevices?.getUserMedia) {
-    return "Camera access is not supported by this browser.";
+    return t("Camera access is not supported by this browser.");
   }
 
-  return CAMERA_ERRORS[error.name] ||
+  const messages = {
+    NotAllowedError:
+      t("Camera permission was denied. Allow camera access in browser settings."),
+    NotFoundError: t("No camera was found on this device."),
+    NotReadableError: t("The camera is already in use by another application."),
+    OverconstrainedError: t("The requested camera mode is not available."),
+    SecurityError: t("Camera access requires a secure context such as HTTPS.")
+  };
+
+  return messages[error.name] ||
     error.message ||
-    "Camera could not be started.";
+    t("Camera could not be started.");
 }
 
 export async function startCamera() {
@@ -121,7 +122,7 @@ export async function startCamera() {
   } catch (error) {
     if (isStale()) return;
 
-    showValidationResult("invalid", "Camera unavailable", {
+    showValidationResult("invalid", t("Camera unavailable"), {
       details: getCameraErrorMessage(error)
     });
   }

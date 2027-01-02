@@ -1,3 +1,5 @@
+import { t } from "./i18n.js";
+
 const QR_ARTWORK_SIZE = 177;
 const QR_OUTPUT_SIZE = 800;
 const QART_RENDER_TIMEOUT_MS = 10000;
@@ -23,14 +25,14 @@ function loadImage(source) {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("Logo image could not be loaded."));
+    image.onerror = () => reject(new Error(t("Logo image could not be loaded.")));
     image.src = source;
   });
 }
 
 function getContainedImageSize(image) {
   if (!image.naturalWidth || !image.naturalHeight) {
-    throw new Error("Logo image has invalid dimensions.");
+    throw new Error(t("Logo image has invalid dimensions."));
   }
 
   const scale = Math.min(
@@ -47,7 +49,7 @@ function getContainedImageSize(image) {
 
 export async function normalizeLogoFile(file) {
   if (!SUPPORTED_LOGO_TYPES.has(file.type)) {
-    throw new Error("Choose a PNG, JPEG or WebP image.");
+    throw new Error(t("Choose a PNG, JPEG or WebP image."));
   }
 
   const objectUrl = URL.createObjectURL(file);
@@ -90,7 +92,7 @@ function waitForQartCanvas(container) {
     });
     const timeoutId = setTimeout(() => {
       observer.disconnect();
-      reject(new Error("Artistic QR rendering timed out."));
+      reject(new Error(t("Artistic QR rendering timed out.")));
     }, QART_RENDER_TIMEOUT_MS);
 
     observer.observe(container, { childList: true });
@@ -131,7 +133,7 @@ async function createArtisticQrCanvas(value, imagePath) {
     }
   }
 
-  throw new Error("Invitation data is too long for a QR code.");
+  throw new Error(t("Invitation data is too long for a QR code."));
 }
 
 function createStandardQrCanvas(value) {

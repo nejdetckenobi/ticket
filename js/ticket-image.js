@@ -1,3 +1,5 @@
+import { t } from "./i18n.js";
+
 // The home ticket stood upright, in its own units, so that the QR code is as
 // wide as possible on a phone screen. At this scale the 800 px QR canvas is
 // copied pixel by pixel.
@@ -116,7 +118,7 @@ export function renderNewTicket(eventName) {
 
   const context = canvas.getContext("2d");
   context.scale(SCALE, SCALE);
-  drawTicket(context, eventName || "Event name");
+  drawTicket(context, eventName || t("Event name"));
 }
 
 export function createTicketBlob(qrCanvas, eventName, fullname) {
@@ -142,7 +144,7 @@ export function createTicketBlob(qrCanvas, eventName, fullname) {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob) resolve(blob);
-      else reject(new Error("Invitation image could not be created."));
+      else reject(new Error(t("Invitation image could not be created.")));
     }, "image/png");
   });
 }

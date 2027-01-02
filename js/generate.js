@@ -1,5 +1,7 @@
 import { showDialog } from "./dialog.js";
 import { downloadBlob } from "./download.js";
+import { fitElement } from "./fit-element.js";
+import { t } from "./i18n.js";
 import { waitForLibraries } from "./libraries.js";
 import { createQrCanvas } from "./qr-image.js";
 import { getSavedSettings } from "./store.js";
@@ -14,23 +16,16 @@ export function renderNewInvitation() {
   fitNameField();
 }
 
-// Shrinks a long name; one that is still too long scrolls in the field.
+// A name that is still too long at the smallest size scrolls in the field.
 export function fitNameField() {
-  const input = document.getElementById("fullname");
-  let size = NAME_FONT_SIZES.max;
-
-  input.style.fontSize = `calc(${size} * var(--unit))`;
-  while (input.scrollWidth > input.clientWidth && size > NAME_FONT_SIZES.min) {
-    size -= 1;
-    input.style.fontSize = `calc(${size} * var(--unit))`;
-  }
+  fitElement(document.getElementById("fullname"), NAME_FONT_SIZES);
 }
 
 async function askForEventName() {
   const openSettings = await showDialog(
-    "Event name missing",
-    "Enter an event name in Settings and save before creating invitations.",
-    { action: "Open Settings", cancellable: true }
+    t("Event name missing"),
+    t("Enter an event name in Settings and save before creating invitations."),
+    { action: t("Open Settings"), cancellable: true }
   );
 
   if (openSettings) {
@@ -49,8 +44,8 @@ export async function generateInvitation() {
 
   if (!fullname) {
     await showDialog(
-      "Guest name missing",
-      "Write the guest's full name on the ticket."
+      t("Guest name missing"),
+      t("Write the guest's full name on the ticket.")
     );
     document.getElementById("fullname").focus();
     return;
@@ -65,13 +60,13 @@ export async function generateInvitation() {
     const files = [new File([blob], FILENAME, { type: "image/png" })];
 
     if (navigator.share && navigator.canShare?.({ files })) {
-      await navigator.share({ files, title: "Invitation" });
+      await navigator.share({ files, title: t("Invitation") });
     } else {
       downloadBlob(blob, FILENAME);
     }
   } catch (error) {
     if (error?.name === "AbortError") return;
 
-    await showDialog("Invitation could not be created", error.message);
+    await showDialog(t("Invitation could not be created"), error.message);
   }
 }

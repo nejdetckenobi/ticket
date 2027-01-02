@@ -1,8 +1,10 @@
+import { t } from "./i18n.js";
+
 // Resolves to true when the user selects the action button.
 export function showDialog(
   title,
   message,
-  { action = "OK", cancellable = false, danger = false } = {}
+  { action = t("OK"), cancellable = false, danger = false } = {}
 ) {
   const dialog = document.getElementById("dialog");
   const actionButton = document.getElementById("dialogAction");

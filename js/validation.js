@@ -1,3 +1,4 @@
+import { fitElement } from "./fit-element.js";
 import {
   appendToSheet,
   connectGoogle,
@@ -7,9 +8,11 @@ import {
   isGoogleConnected,
   isInSheet
 } from "./google.js";
+import { t } from "./i18n.js";
 import { addToHistory, getHistory, getSavedSettings } from "./store.js";
 import { verifyInvitation } from "./token.js";
 
+const TITLE_FONT_SIZES = { max: 28, min: 14 };
 const RESULT_VISIBLE_MS = 20000;
 const RECONNECT_BEFORE_EXPIRY_MS = 5 * 60 * 1000;
 
@@ -23,7 +26,9 @@ export function isCoolingDown() {
 
 function renderResult(type, title, name, details) {
   document.getElementById("scanTicket").className = type;
-  document.getElementById("resultTitle").textContent = title;
+  const titleElement = document.getElementById("resultTitle");
+  titleElement.textContent = title;
+  fitElement(titleElement, TITLE_FONT_SIZES);
   document.getElementById("resultName").textContent = name;
   document.getElementById("resultDetails").textContent = details;
 }
@@ -93,7 +98,7 @@ export async function reconnectGoogle() {
   try {
     await connectGoogle();
   } catch (error) {
-    showValidationResult("warning", "Google not connected", {
+    showValidationResult("warning", t("Google not connected"), {
       details: error.message
     });
   } finally {
@@ -119,7 +124,7 @@ async function saveValidation(record, settings, sheet) {
   try {
     addToHistory(record);
   } catch (error) {
-    errors.push(`Could not save history: ${error.message}`);
+    errors.push(t("Could not save history: {error}", { error: error.message }));
   }
 
   if (settings.storageType === "google") {
@@ -129,7 +134,7 @@ async function saveValidation(record, settings, sheet) {
         record
       );
     } catch (error) {
-      errors.push(`Could not save to Google: ${error.message}`);
+      errors.push(t("Could not save to Google: {error}", { error: error.message }));
     }
   }
 
@@ -141,16 +146,18 @@ export async function handleQrResult(token) {
 
   const invitation = verifyInvitation(token, settings.key);
   if (!invitation) {
-    showValidationResult("invalid", "Invalid invitation", {
-      details: "It was not signed with the key of this device."
+    showValidationResult("invalid", t("Invalid invitation"), {
+      details: t("It was not signed with the key of this device.")
     });
     return;
   }
 
   if (isForAnotherEvent(invitation, settings.eventName)) {
-    showValidationResult("invalid", "Wrong event", {
+    showValidationResult("invalid", t("Wrong event"), {
       name: invitation.f,
-      details: `Invitation is for another event: ${invitation.e}`
+      details: t("Invitation is for another event: {event}", {
+        event: invitation.e
+      })
     });
     return;
   }
@@ -166,25 +173,27 @@ export async function handleQrResult(token) {
       }
 
       if (await isAlreadyScanned(record, sheet)) {
-        showValidationResult("duplicate", "Already validated", guest);
+        showValidationResult("duplicate", t("Already validated"), guest);
         return;
       }
     } catch (error) {
-      showValidationResult("warning", "Not validated", {
+      showValidationResult("warning", t("Not validated"), {
         name: record.f,
-        details: `Duplicate check failed: ${error.message}`
+        details: t("Duplicate check failed: {error}", {
+          error: error.message
+        })
       });
       return;
     }
   }
 
   record.scannedAt = new Date().toISOString();
-  showValidationResult("success", "Valid", guest);
+  showValidationResult("success", t("Valid"), guest);
   startCooldown(settings.cooldownSeconds);
 
   const errors = await saveValidation(record, settings, sheet);
   if (errors.length > 0) {
-    showValidationResult("warning", "Valid, but not saved", {
+    showValidationResult("warning", t("Valid, but not saved"), {
       name: record.f,
       details: [record.e, ...errors].join("\n")
     });

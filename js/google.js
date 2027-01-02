@@ -1,8 +1,9 @@
+import { t } from "./i18n.js";
+
 const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const SHEETS_MIME_TYPE = "application/vnd.google-apps.spreadsheet";
 const SHEETS_API_URL = "https://sheets.googleapis.com/v4/spreadsheets/";
 const API_TIMEOUT_MS = 15000;
-const PICKER_LOAD_ERROR = "Google Picker could not be loaded.";
 const SHEET_HEADER = ["event", "full_name", "scanned_at", "token"];
 
 let accessToken = null;
@@ -48,10 +49,13 @@ function waitForGlobal(predicate, errorMessage) {
 }
 
 async function loadPicker() {
-  await waitForGlobal(() => window.gapi?.load, PICKER_LOAD_ERROR);
+  await waitForGlobal(
+    () => window.gapi?.load,
+    t("Google Picker could not be loaded.")
+  );
 
   pickerPromise ??= new Promise((resolve, reject) => {
-    const fail = () => reject(new Error(PICKER_LOAD_ERROR));
+    const fail = () => reject(new Error(t("Google Picker could not be loaded.")));
     const timeout = setTimeout(fail, API_TIMEOUT_MS);
 
     window.gapi.load("picker", {
@@ -79,12 +83,12 @@ function requestAccessToken(prompt) {
       client_id: window.INVITATION_CONFIG.googleClientId,
       scope: DRIVE_FILE_SCOPE,
       error_callback: () => {
-        reject(new Error("Google authorization was cancelled."));
+        reject(new Error(t("Google authorization was cancelled.")));
       },
       callback: (response) => {
         if (!response?.access_token) {
           reject(new Error(
-            response?.error_description || "Google authorization failed."
+            response?.error_description || t("Google authorization failed.")
           ));
           return;
         }
@@ -119,7 +123,7 @@ function openSpreadsheetPicker() {
         if (data.action === Action.PICKED) {
           const file = data.docs?.[0];
           if (!file?.id) {
-            reject(new Error("No spreadsheet was selected."));
+            reject(new Error(t("No spreadsheet was selected.")));
             return;
           }
 
@@ -136,12 +140,12 @@ function openSpreadsheetPicker() {
 // Opens a popup, which browsers may block unless this runs from a click.
 export async function connectGoogle(prompt = "") {
   if (!isGoogleConfigured()) {
-    throw new Error("Google integration is not configured.");
+    throw new Error(t("Google integration is not configured."));
   }
 
   await waitForGlobal(
     () => window.google?.accounts?.oauth2,
-    "Google sign-in could not be loaded."
+    t("Google sign-in could not be loaded.")
   );
   await requestAccessToken(prompt);
 }
@@ -154,7 +158,7 @@ export async function pickGoogleSpreadsheet() {
 
 async function apiFetch(url, options = {}) {
   if (!isGoogleConnected()) {
-    throw new Error("Google connection expired. Reconnect Google.");
+    throw new Error(t("Google connection expired. Reconnect Google."));
   }
 
   const controller = new AbortController();
@@ -171,7 +175,9 @@ async function apiFetch(url, options = {}) {
     });
 
     if (!response.ok) {
-      let message = `Google API request failed (${response.status}).`;
+      let message = t("Google API request failed ({status}).", {
+        status: response.status
+      });
       try {
         const body = await response.json();
         message = body.error?.message || message;
@@ -184,7 +190,7 @@ async function apiFetch(url, options = {}) {
     return await response.json();
   } catch (error) {
     if (error?.name === "AbortError") {
-      throw new Error("Google API request timed out.");
+      throw new Error(t("Google API request timed out."));
     }
     throw error;
   } finally {
@@ -194,7 +200,7 @@ async function apiFetch(url, options = {}) {
 
 export async function getFirstSheet(savedSpreadsheetId) {
   if (!savedSpreadsheetId) {
-    throw new Error("Select a Google spreadsheet in Settings.");
+    throw new Error(t("Select a Google spreadsheet in Settings."));
   }
 
   const spreadsheetUrl =
@@ -206,7 +212,7 @@ export async function getFirstSheet(savedSpreadsheetId) {
     .sort((a, b) => a.properties.index - b.properties.index);
 
   if (!sheet?.properties?.title) {
-    throw new Error("The spreadsheet has no worksheet.");
+    throw new Error(t("The spreadsheet has no worksheet."));
   }
 
   const quotedTitle = `'${sheet.properties.title.replace(/'/g, "''")}'`;

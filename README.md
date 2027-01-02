@@ -15,6 +15,8 @@ account, and data stays on the device unless you connect a Google Sheets file.
 - The app can be installed on the home screen. After it has been opened once with
   a connection, it also creates and scans invitations offline. Only Google Sheets
   needs a connection.
+- The app is available in English, Turkish, German, French, Russian, Arabic,
+  Japanese, Simplified Chinese, Korean and Spanish.
 
 ## Using the app
 
@@ -34,6 +36,7 @@ that signs the invitations is created automatically.
 | Wait between scans | Pause after a valid scan, 5 seconds by default. |
 | Prevent duplicate validation | Rejects an invitation that was scanned before. Off by default. |
 | Storage | Where valid scans are saved: only on this device, or also in Google Sheets. |
+| Language | The browser's language by default, or English when it is not available. |
 | Dark mode | Switches the app to dark colors. On by default. |
 
 Every scanning device needs the key of the device that creates the invitations:
@@ -145,11 +148,20 @@ node --test
 | `js/generate.js`, `js/qr-image.js`, `js/ticket-image.js` | Create the QR code and the ticket image |
 | `js/scanner.js`, `js/validation.js` | Read the camera and check invitations |
 | `js/dialog.js` | Error and confirmation dialogs |
+| `js/i18n.js`, `js/locales/` | Languages and translations |
 | `js/google.js` | Google sign-in, file picker and Sheets requests |
 | `js/store.js`, `js/settings.js`, `js/history.js` | Local storage, settings and history |
 | `scripts/service-worker.js` | Keeps the app's files for offline use |
 | `scripts/generate-google-config.mjs` | Creates the Google configuration during deployment |
 | `tests/` | Tests |
+
+### Translations
+
+The English texts in `index.html` and in the `t()` calls are the keys of the
+files in `js/locales/`. When you change or add a text, update every file; the
+tests report missing and unused ones. To add a language, also add it to
+`js/i18n.js`, to the list in `index.html` and to `scripts/service-worker.js`. The
+legal pages are in English only.
 
 ### Libraries
 

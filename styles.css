@@ -52,6 +52,10 @@ body {
   padding-bottom: var(--nav-height);
 }
 
+:lang(ko) {
+  word-break: keep-all;
+}
+
 h1,
 h2,
 h3 {
@@ -137,7 +141,7 @@ nav {
 }
 
 nav button {
-  flex: 1;
+  flex: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -206,6 +210,10 @@ nav button:focus-visible {
 #homeTicket {
   display: block;
   width: 100%;
+}
+
+.ticket-art {
+  direction: ltr;
 }
 
 .ticket-art .paper {
@@ -375,7 +383,8 @@ nav button:focus-visible {
   color: var(--muted);
 }
 
-.field input {
+.field input,
+.field select {
   width: 100%;
   min-height: 48px;
   padding: 10px 14px;
@@ -386,7 +395,8 @@ nav button:focus-visible {
   border-radius: 10px;
 }
 
-.field input:focus {
+.field input:focus,
+.field select:focus {
   border-color: var(--accent);
   outline: 1px solid var(--accent);
   outline-offset: 0;
@@ -750,6 +760,10 @@ nav button:focus-visible {
   transform-origin: 0 0;
 }
 
+[dir="rtl"] #resultName {
+  transform-origin: 100% 0;
+}
+
 #resultDetails {
   white-space: pre-wrap;
 }
@@ -786,11 +800,11 @@ nav button:focus-visible {
   display: grid;
   align-items: center;
   grid-row: span 2;
-  padding-left: 16px;
-  border-left: 2px dashed var(--line);
+  padding-inline-start: 16px;
+  border-inline-start: 2px dashed var(--line);
   font-size: .875rem;
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: end;
   white-space: pre;
 }
 
@@ -817,6 +831,7 @@ nav button:focus-visible {
 
 #dialogActions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
